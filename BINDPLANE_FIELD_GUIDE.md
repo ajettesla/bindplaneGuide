@@ -1404,6 +1404,7 @@ Labels determine fleet membership → Fleet gets configuration → Collector rec
 | `init server` | Bootstrap new server | `bindplane init server` | Prompts for: host, port, PostgreSQL, auth type, license → writes bindplane.yaml |
 | `init client` | Bootstrap CLI | `bindplane init client` | Creates ~/.config/bindplane/profiles/default with prompts |
 | `init auth` | Set up auth backend | `bindplane init auth` | Interactive: choose system/oidc/ldap → configures bindplane.yaml auth section |
+| `init ldap` | Migrate to LDAP config | `bindplane init ldap` | Interactive LDAP setup → updates bindplane.yaml with LDAP config |
 | `init license` | Apply license key | `bindplane init license` | Validates license file/key → stores in bindplane.yaml licenseFile |
 
 ### 10.18 Create Subcommands Detail
