@@ -1134,17 +1134,77 @@ bindplane get agents --profile lab-inventory | grep windows-lab-v2
 | `profile get` | Inspect profile (includes secrets!) | `bindplane profile get <name>` | Shows URL, auth type, project |
 | `profile delete` | Remove profile | `bindplane profile delete <name>` | Deletes profile file |
 
-### 10.2 Discovery Commands (Read-Only)
+### 10.2 Discovery Commands (Read-Only) — Complete `get` Subcommands
+
+#### Core Type Discovery
 
 | Command | WHY | HOW | WHAT |
 |---------|-----|-----|------|
-| `get source-types` | See available input types | `bindplane get source-types --profile <p>` | Lists: windows_event_log, file, syslog, etc. |
-| `get processor-types` | See available processors | `bindplane get processor-types --profile <p>` | Lists: filter, parse_json, add_fields, etc. |
-| `get destination-types` | See available outputs | `bindplane get destination-types --profile <p>` | Lists: google_chronicle, splunk_hec, otlp, etc. |
+| `get source-types` | See available input types | `bindplane get source-types --profile <p>` | Lists: windows_event_log, file, syslog, journald, otlp, etc. |
+| `get processor-types` | See available processors | `bindplane get processor-types --profile <p>` | Lists: filter, parse_json, add_fields, transform, batch, etc. |
+| `get destination-types` | See available outputs | `bindplane get destination-types --profile <p>` | Lists: google_chronicle, splunk_hec, otlp, kafka, prometheus, etc. |
+| `get extension-types` | See available extensions | `bindplane get extension-types --profile <p>` | Lists: zpages, pprof, health_check, etc. |
+| `get connector-types` | See available connectors | `bindplane get connector-types --profile <p>` | Lists: pipeline connectors, routing connectors |
+
+#### Software & Component Discovery
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
 | `get agent-types` | See collector families | `bindplane get agent-types --profile <p>` | Lists: observiq-otel-collector, etc. |
-| `get agent-versions` | See registered versions | `bindplane get agent-versions --profile <p>` | Lists versions with platform, status |
-| `get available-components` | Check component compatibility | `bindplane get available-components --profile <p>` | Shows which components exist in each version |
+| `get agent-versions` | See registered versions | `bindplane get agent-versions --profile <p>` | Lists versions with platform, status, upload time |
+| `get available-components` | Check component compatibility | `bindplane get available-components --profile <p>` | Shows which components exist in each agent version |
+| `get configuration-types` | See config schemas | `bindplane get configuration-types --profile <p>` | Lists configuration type definitions |
+
+#### Resource Discovery (Project-Scoped)
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get configurations` | List all configs | `bindplane get configurations --profile <p>` | Shows config names, revisions, last modified |
+| `get collectors` / `get agents` | List registered collectors | `bindplane get collectors --profile <p>` | Shows: ID, name, status, config, version, labels, last heartbeat |
+| `get sources` | List configured sources | `bindplane get sources --profile <p>` | Shows source instances with type and config |
+| `get processors` | List configured processors | `bindplane get processors --profile <p>` | Shows processor instances with type and config |
+| `get destinations` | List configured destinations | `bindplane get destinations --profile <p>` | Shows destination instances with type and config |
+| `get extensions` | List configured extensions | `bindplane get extensions --profile <p>` | Shows extension instances |
+| `get connectors` | List configured connectors | `bindplane get connectors --profile <p>` | Shows connector instances |
+
+#### Fleet & Gateway Discovery
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get fleets` | List edge fleets | `bindplane get fleets --profile <p>` | Shows fleet names, member selectors, assigned configs |
+| `get gateways` | List gateway resources | `bindplane get gateways --profile <p>` | Shows gateway names, assigned configs, collector count |
+| `get blueprints` | List blueprint templates | `bindplane get blueprints --profile <p>` | Shows reusable configuration templates |
+
+#### Organization & Project Discovery
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
 | `get projects` | List accessible projects | `bindplane get projects --profile <p>` | Lists projects user can access |
+| `get organization` | View org details | `bindplane get organization --profile <p>` | Shows org name, ID, settings |
+| `get organization-projects` | List all org projects | `bindplane get organization-projects --profile <p>` | Shows all projects in organization |
+| `get organization-users` | List all org users | `bindplane get organization-users --profile <p>` | Shows users with org-level roles |
+
+#### User & Audit Discovery
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get users` | List project members | `bindplane get users --profile <p>` | Shows users with project roles |
+| `get audit-events` | View audit trail | `bindplane get audit-events --profile <p>` | Shows admin actions with timestamp, actor, action |
+| `get notifications` | View system notifications | `bindplane get notifications --profile <p>` | Shows system alerts, rollout status changes |
+
+#### Advanced Discovery
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get rollouts` | List rollout history | `bindplane get rollouts --profile <p>` | Shows rollout ID, config, status, created, completed |
+| `get recordings` | List config recordings | `bindplane get recordings --profile <p>` | Shows recorded configuration states |
+| `get recommendation-types` | See recommendation types | `bindplane get recommendation-types --profile <p>` | Lists available recommendation categories |
+| `get resources` | Dump all resources | `bindplane get resources --profile <p>` | Exports all project resources in one call |
+
+**Flags for all `get` commands:**
+- `--export` — Export in importable YAML format
+- `--history` — Show revision history
+- `-o yaml|json|table|raw` — Output format
 
 ### 10.3 Configuration Commands
 
@@ -1155,6 +1215,42 @@ bindplane get agents --profile lab-inventory | grep windows-lab-v2
 | `apply -f <file>` | Create/update config from YAML | `bindplane apply -f config.yaml --profile <p>` | Saves to PostgreSQL as draft revision |
 | `copy configuration <src> <dst>` | Duplicate config for editing | `bindplane copy configuration old new --profile <p>` | Creates new config resource copying source |
 | `delete configuration <name>` | Remove unused config | `bindplane delete configuration <name> --profile <p>` | Deletes from PostgreSQL (check assignments first!) |
+
+### 10.4 Complete `delete` Subcommands — All Resource Types
+
+| Command | WHY | HOW | WHAT | ⚠️ Caution |
+|---------|-----|-----|------|------------|
+| `delete agent-type` | Remove collector type definition | `bindplane delete agent-type <name> --profile <p>` | Removes type from catalog | Only if no versions exist |
+| `delete agent-version` | Remove specific version | `bindplane delete agent-version <version> --profile <p>` | Removes version metadata + files | Collectors on this version must upgrade first |
+| `delete collector` | Remove collector registration | `bindplane delete collector <id> --profile <p>` | Removes from PostgreSQL | Doesn't uninstall OS service |
+| `delete configuration` | Remove config | `bindplane delete configuration <name> --profile <p>` | Deletes config + all revisions | Check no collectors/fleets assigned |
+| `delete connector` | Remove connector instance | `bindplane delete connector <name> --profile <p>` | Removes connector resource | Check no configs reference it |
+| `delete connector-type` | Remove connector type | `bindplane delete connector-type <name> --profile <p>` | Removes type definition | Only if no instances exist |
+| `delete destination` | Remove destination instance | `bindplane delete destination <name> --profile <p>` | Removes destination resource | Check no configs reference it |
+| `delete destination-type` | Remove destination type | `bindplane delete destination-type <name> --profile <p>` | Removes type definition | Only if no instances exist |
+| `delete extension` | Remove extension instance | `bindplane delete extension <name> --profile <p>` | Removes extension resource | Check no configs reference it |
+| `delete extension-type` | Remove extension type | `bindplane delete extension-type <name> --profile <p>` | Removes type definition | Only if no instances exist |
+| `delete fleet` | Remove edge fleet | `bindplane delete fleet <name> --profile <p>` | Removes fleet resource | Collectors lose fleet assignment |
+| `delete gateway` | Remove gateway resource | `bindplane delete gateway <name> --profile <p>` | Removes gateway resource | Gateway collectors lose config |
+| `delete organization` | Remove organization | `bindplane delete organization --profile <p>` | Removes org + all projects | **Irreversible!** Requires Org Admin |
+| `delete processor` | Remove processor instance | `bindplane delete processor <name> --profile <p>` | Removes processor resource | Check no configs reference it |
+| `delete processor-type` | Remove processor type | `bindplane delete processor-type <name> --profile <p>` | Removes type definition | Only if no instances exist |
+| `delete project` | Remove project | `bindplane delete project <name> --profile <p>` | Removes project + all resources | **Irreversible!** Requires Org Admin |
+| `delete recommendation-type` | Remove recommendation type | `bindplane delete recommendation-type <name> --profile <p>` | Removes type definition | Rarely needed |
+| `delete recording` | Remove config recording | `bindplane delete recording <name> --profile <p>` | Removes recorded state | Safe to clean old recordings |
+| `delete source` | Remove source instance | `bindplane delete source <name> --profile <p>` | Removes source resource | Check no configs reference it |
+| `delete source-type` | Remove source type | `bindplane delete source-type <name> --profile <p>` | Removes type definition | Only if no instances exist |
+| `delete user` | Remove user from project | `bindplane delete user <id> --profile <p>` | Removes project membership | Use `user remove-from-org` for full removal |
+
+**Safe Delete Pattern:**
+```bash
+# 1. Check what references the resource
+bindplane get configurations --profile <p> -o yaml | grep <resource-name>
+
+# 2. Reassign or remove references first
+# 3. Then delete
+bindplane delete <resource-type> <name> --profile <p>
+```
 
 ### 10.4 Collector Management Commands
 
@@ -1223,7 +1319,26 @@ Labels determine fleet membership → Fleet gets configuration → Collector rec
 | `get gateways` | List gateway resources | `bindplane get gateways --profile <p>` | Shows gateway names, assigned configs |
 | `apply -f fleet.yaml` | Create fleet/gateway | `bindplane apply -f fleet.yaml --profile <p>` | Registers fleet/gateway resource |
 
-### 10.9 User/RBAC Commands
+### 10.9 Blueprint Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get blueprints` | List reusable templates | `bindplane get blueprints --profile <p>` | Shows blueprint names, descriptions, params |
+| `apply -f blueprint.yaml` | Create blueprint | `bindplane apply -f blueprint.yaml --profile <p>` | Registers blueprint template |
+
+### 10.10 Organization/Project Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `create project <name>` | Create new project | `bindplane create project <name> --profile <org-admin>` | Creates project in current org |
+| `create organization <name>` | Create new org | `bindplane create organization <name> --profile <admin>` | Creates organization (System auth only) |
+| `get organization` | View org details | `bindplane get organization --profile <p>` | Shows org name, ID, settings |
+| `get organization-projects` | List all org projects | `bindplane get organization-projects --profile <p>` | Shows all projects in organization |
+| `get organization-users` | List all org users | `bindplane get organization-users --profile <p>` | Shows users with org-level roles |
+| `delete organization` | Remove organization | `bindplane delete organization --profile <org-admin>` | **Irreversible!** Removes org + all projects |
+| `delete project <name>` | Remove project | `bindplane delete project <name> --profile <org-admin>` | **Irreversible!** Removes project + all resources |
+
+### 10.11 User/RBAC Commands
 
 | Command | WHY | HOW | WHAT |
 |---------|-----|-----|------|
@@ -1234,7 +1349,7 @@ Labels determine fleet membership → Fleet gets configuration → Collector rec
 | `user demote-org-admin <id>` | Remove org admin | `bindplane user demote-org-admin u123 --profile <p>` | Removes Org Admin role |
 | `user remove-from-org <id>` | Full revocation | `bindplane user remove-from-org u123 --profile <p>` | Removes from org + all projects |
 
-### 10.10 Offline/Online Software Commands
+### 10.12 Offline/Online Software Commands
 
 | Command | WHY | HOW | WHAT |
 |---------|-----|-----|------|
@@ -1242,14 +1357,14 @@ Labels determine fleet membership → Fleet gets configuration → Collector rec
 | `upload agent-upgrade <file>` | Register offline release | `bindplane upload agent-upgrade ./artifacts.tar.gz --profile <human-profile>` | Extracts + registers version in PostgreSQL |
 | `get agent-versions` | List registered versions | `bindplane get agent-versions --profile <p>` | Shows available versions for install/upgrade |
 
-### 10.11 Migration Commands
+### 10.13 Migration Commands
 
 | Command | WHY | HOW | WHAT |
 |---------|-----|-----|------|
 | `migrate-configuration splunk` | Import Splunk UF configs | `bindplane migrate-configuration splunk ./host1 --platform linux --profile <p>` | Converts inputs.conf/outputs.conf → Bindplane resources |
 | `migrate-configuration chronicle` | Import Chronicle Forwarder | `bindplane migrate-configuration chronicle ./config.yaml --profile <p>` | Converts Chronicle Forwarder config → Bindplane resources |
 
-### 10.12 Admin/Database Commands
+### 10.14 Admin/Database Commands
 
 | Command | WHY | HOW | WHAT |
 |---------|-----|-----|------|
@@ -1258,7 +1373,7 @@ Labels determine fleet membership → Fleet gets configuration → Collector rec
 | `admin vacuum-stats` | Check DB maintenance | `bindplane admin vacuum-stats --profile <p>` | Shows last vacuum, table stats |
 | `admin vacuum-analyze` | Manual vacuum | `bindplane admin vacuum-analyze --profile <p>` | Runs PostgreSQL VACUUM ANALYZE |
 
-### 10.13 AI Skill Commands
+### 10.15 AI Skill Commands
 
 | Command | WHY | HOW | WHAT |
 |---------|-----|-----|------|
@@ -1272,20 +1387,37 @@ Labels determine fleet membership → Fleet gets configuration → Collector rec
 - AI interprets output, suggests next steps
 - Reduces CLI lookup time for complex operations
 
-### 10.14 Server Commands
+### 10.16 Server Commands
 
 | Command | WHY | HOW | WHAT |
 |---------|-----|-----|------|
 | `init server` | First-time server setup | `bindplane init server` | Interactive wizard → generates bindplane.yaml |
 | `init client` | First-time client setup | `bindplane init client` | Creates default profile |
-| `init auth` | Configure authentication | `bindplane init auth` | Guides through auth type selection |
-| `init license` | Apply license | `bindplane init license` | Validates + stores license |
+| `init auth` | Configure authentication | `bindplane init auth` | Guides through auth type selection (system/oidc/ldap) |
+| `init license` | Apply license | `bindplane init license` | Validates + stores license key |
 | `serve` | Start management server | `bindplane serve` | Runs server (REST + GraphQL + OpAMP + WebSocket) |
+
+### 10.17 Init Subcommands Detail
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `init server` | Bootstrap new server | `bindplane init server` | Prompts for: host, port, PostgreSQL, auth type, license → writes bindplane.yaml |
+| `init client` | Bootstrap CLI | `bindplane init client` | Creates ~/.config/bindplane/profiles/default with prompts |
+| `init auth` | Set up auth backend | `bindplane init auth` | Interactive: choose system/oidc/ldap → configures bindplane.yaml auth section |
+| `init license` | Apply license key | `bindplane init license` | Validates license file/key → stores in bindplane.yaml licenseFile |
+
+### 10.18 Create Subcommands Detail
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `create project <name>` | New project in current org | `bindplane create project <name> --profile <org-admin>` | Creates project, assigns creator as Project Admin |
+| `create organization <name>` | New organization (System auth only) | `bindplane create organization <name> --profile <admin>` | Creates org, assigns creator as Org Admin |
 
 **Documentation References:**
 - [CLI Reference](https://docs.bindplane.com/cli-and-api/cli/reference) — All commands
 - [AI Skill](https://docs.bindplane.com/cli-and-api/cli/ai-skill) — Skill installation
 - [Multi-Project Migration](https://docs.bindplane.com/configuration/bindplane/migration/multi-project-migration) — Project migration workflow
+- [Blueprint Reference](https://docs.bindplane.com/core-concepts/blueprints) — Blueprint templates
 
 ---
 
@@ -1311,27 +1443,27 @@ Labels determine fleet membership → Fleet gets configuration → Collector rec
 |---------|-------|----------------------|-------------|
 | `help` | Client | No | Command discovery |
 | `version` | Client | No | Version check |
-| `init` | Client/Server | Yes | First-time setup |
+| `init` | Client/Server | Yes | First-time setup (server, client, auth, license) |
 | `serve` | Server | Yes | Start management server |
 | `create` | Client → Server | **Yes** | Create project/org |
 | `add` | Client → Server | **Yes** | Add user to project |
-| `user` | Client → Server | **Yes** | Change role/membership |
-| `profile` | Client | No | Save/select connection |
-| `secret` | Client → Server | **Yes** | Collector enrollment keys |
-| `get` | Client | No | Read resources |
-| `apply` | Client → Server | **Yes** | Create/update resources |
+| `user` | Client → Server | **Yes** | Change role/membership (set-project-role, promote/demote org-admin, remove-from-org) |
+| `profile` | Client | No | Save/select connection (set, use, current, list, get, delete) |
+| `secret` | Client → Server | **Yes** | Collector enrollment keys (add, get, default, rename, delete) |
+| `get` | Client | No | Read resources (27 subcommands: agents, configurations, sources, destinations, fleets, gateways, blueprints, projects, users, audit-events, organization, agent-versions, etc.) |
+| `apply` | Client → Server | **Yes** | Create/update resources from YAML |
 | `copy` | Client → Server | **Yes** | Duplicate configuration |
-| `label` | Client → Server | **Yes** | Set collector labels |
-| `rollout` | Client → Server | **Yes** | Deliver config revisions |
-| `install` | Client → Collector | **Yes** | Install collector on target |
-| `sync` | Client → Online | Maybe | Refresh release catalog |
-| `upload` | Client → Server | **Yes** | Offline package hosting |
-| `update` | Client → Collector | **Yes** | Upgrade collector software |
-| `delete` | Client → Server | **Yes** | Remove resource |
-| `admin` | Server admin | **Yes** | DB maintenance |
-| `migrate` | Server admin | **Yes** | DB schema migration |
-| `migrate-configuration` | Client → Server | **Yes** | Splunk/Chronicle import |
-| `skill` | Client | No | AI assistant integration |
+| `label` | Client → Server | **Yes** | Set collector labels (key=value, --list, --selector) |
+| `rollout` | Client → Server | **Yes** | Deliver config revisions (start, status, pause, resume, update) |
+| `install` | Client → Collector | **Yes** | Install collector on target (generates platform-specific command) |
+| `sync` | Client → Online | Maybe | Refresh release catalog from GitHub (online mode) |
+| `upload` | Client → Server | **Yes** | Offline package hosting (requires human basic-login profile) |
+| `update` | Client → Collector | **Yes** | Upgrade collector software via OpAMP |
+| `delete` | Client → Server | **Yes** | Remove resource (20 subcommands: configuration, collector, source, destination, processor, extension, connector, fleet, gateway, project, organization, agent-version, *type, user, etc.) |
+| `admin` | Server admin | **Yes** | DB maintenance (vacuum-stats, vacuum-analyze) |
+| `migrate` | Server admin | **Yes** | DB schema migration (--status, --skip-go-migrations) |
+| `migrate-configuration` | Client → Server | **Yes** | Splunk/Chronicle Forwarder import |
+| `skill` | Client | No | AI assistant integration (install, update, uninstall) |
 
 ---
 
