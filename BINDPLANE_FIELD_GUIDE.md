@@ -1,8 +1,8 @@
 # Bindplane Field Guide
 
-**Complete reference for self-hosted Bindplane operations, SecOps integration, authentication, and offline hosting.**
+**Complete reference for self-hosted Bindplane operations, SecOps integration, authentication, and offline hosting — with detailed command explanations (why/how/what) and official documentation references.**
 
-> **Target versions:** Bindplane Server/CLI v1.105.0 · Collector v1.113.1  
+> **Target versions:** Bindplane Server/CLI v1.105.x · Collector v1.113.x  
 > **Audience:** Platform engineers running self-hosted Bindplane with Google SecOps
 
 ---
@@ -18,8 +18,9 @@
 7. [Offline Package Hosting & Artifact Uploads](#7-offline-package-hosting--artifact-uploads)
 8. [SecOps Pipeline: Where Filtering Happens](#8-secops-pipeline-where-filtering-happens)
 9. [Configuration Lifecycle: Change → Rollout → Verify](#9-configuration-lifecycle-change--rollout--verify)
-10. [Troubleshooting Matrix](#10-troubleshooting-matrix)
-11. [Quick Reference: CLI by Ownership](#11-quick-reference-cli-by-ownership)
+10. [Complete CLI Command Reference (Why/How/What)](#10-complete-cli-command-reference-whyhowwhat)
+11. [Troubleshooting Matrix](#11-troubleshooting-matrix)
+12. [Quick Reference: CLI by Ownership](#12-quick-reference-cli-by-ownership)
 
 ---
 
@@ -81,78 +82,71 @@
 
 **Key insight:** A collector can be "connected" (OpAMP healthy) but sending zero data (destination creds wrong). Conversely, management can be down while data flows perfectly.
 
-### 1.3 How Components Link Together
+### 1.3 How Components Link Together — The Complete Flow
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
-│                         LINKAGE MAP                                        │
+│                         COMPLETE LINKAGE MAP                               │
 ├────────────────────────────────────────────────────────────────────────────┤
 │                                                                            │
-│  HUMAN IDENTITY (IdP/Local)                                               │
+│  1. HUMAN IDENTITY (IdP / Bindplane local)                                │
 │       │                                                                    │
 │       ▼                                                                    │
-│  PROJECT MEMBERSHIP + ROLE  ◄──┐                                          │
+│  2. PROJECT MEMBERSHIP + ROLE  ◄──┐  (Org Admin / Project Admin/User/Viewer)│
 │       │                        │                                          │
 │       ▼                        │                                          │
-│  CLI PROFILE (client file)     │                                          │
-│       │                        │                                          │
-│       ├───► Server URL         │                                          │
-│       ├───► Credential ────────┼───► Validated by Server Auth             │
+│  3. CLI PROFILE (client file)   │  ~/.config/bindplane/profiles/          │
+│       │                        │  Stores: server URL + credential +       │
+│       ├───► Server URL         │  default project                        │
+│       ├───► Credential ────────┼───► Validated by Server Auth            │
 │       └───► Default Project    │       │                                  │
 │                                ▼       ▼                                  │
 │                    ┌─────────────────────────┐                             │
 │                    │  AUTHORIZATION DECISION │                             │
-│                    │  Credential valid?      │                             │
-│                    │  Project matches?       │                             │
-│                    │  Role/Scope permits?    │                             │
-│                    │  Auth method allowed?   │                             │
+│                    │  ✓ Credential valid?    │                             │
+│                    │  ✓ Project matches?     │                             │
+│                    │  ✓ Role/Scope permits?  │                             │
+│                    │  ✓ Auth method allowed? │                             │
 │                    └───────────┬─────────────┘                             │
 │                                │                                           │
 │                                ▼                                           │
-│  ┌──────────────────────────────────────────────────────────────────────┐  │
-│  │                    POSTGRESQL (Source of Truth)                     │  │
-│  │  • Configurations (draft + published revisions)                     │  │
-│  │  • Collector registrations (enrollment keys, status)                │  │
-│  │  • Users, memberships, roles                                        │  │
-│  │  • API keys (classic + scoped)                                      │  │
-│  │  • Rollout history                                                  │  │
-│  │  • Audit logs                                                       │  │
-│  │  • Offline package metadata                                         │  │
-│  └──────────────────────────────────────────────────────────────────────┘  │
-│                                │                                           │
-│              ┌─────────────────┼─────────────────┐                       │
-│              ▼                 ▼                 ▼                       │
-│  ┌──────────────────┐ ┌──────────────┐ ┌──────────────────┐             │
-│  │  EVENT BUS       │ │  OpAMP       │ │  PACKAGE HOSTING │             │
-│  │  (local/NATS/    │ │  (WebSocket) │ │  (FS or Object   │             │
-│  │   PubSub)        │ │              │ │   Store)         │             │
-│  └────────┬─────────┘ └──────┬───────┘ └────────┬─────────┘             │
-│           │                  │                  │                       │
-│           ▼                  ▼                  ▼                       │
-│  ┌──────────────────────────────────────────────────────────────────┐   │
-│  │                    MANAGEMENT SERVER INSTANCES                    │   │
-│  │  (Single or HA behind load balancer)                              │   │
-│  └──────────────────────────────────────────────────────────────────┘   │
-│                                    │                                    │
-│                                    ▼                                    │
-│  ┌──────────────────────────────────────────────────────────────────┐   │
-│  │                    MANAGED COLLECTORS                             │   │
-│  │  • Enroll via project secret                                      │   │
-│  │  • Receive config via OpAMP                                       │   │
-│  │  • Report status via OpAMP                                        │   │
-│  │  • Run data pipelines independently                               │   │
-│  └──────────────────────────────────────────────────────────────────┘   │
-│                                    │                                    │
-│                                    ▼                                    │
-│  ┌──────────────────────────────────────────────────────────────────┐   │
-│  │                    DESTINATIONS                                   │   │
-│  │  • Google SecOps (with/without pipeline)                         │   │
-│  │  • Splunk, Elastic, Datadog, etc.                                │   │
-│  │  • Prometheus (metrics)                                          │   │
-│  └──────────────────────────────────────────────────────────────────┘   │
+│  4. POSTGRESQL (Source of Truth)                                          │
+│       │                                                                    │
+│       ├──► Configurations (draft + published revisions)                   │
+│       ├──► Collector registrations (enrollment keys, status)              │
+│       ├──► Users, memberships, roles                                      │
+│       ├──► API keys (classic + scoped)                                    │
+│       ├──► Rollout history                                                │
+│       ├──► Audit logs                                                     │
+│       └──► Offline package metadata                                       │
+│              │                                                             │
+│    ┌─────────┼─────────┐                ┌────────────────────┐           │
+│    ▼         ▼         ▼                ▼                    ▼           │
+│ 5. EVENT BUS          6. OpAMP          7. PACKAGE HOSTING   8. DESTINATIONS
+│    (local/NATS/       (WebSocket)       (FS or Object        (SecOps,
+│     PubSub)                                    Store)               Splunk, etc.)
+│    │                  │                  │                    │           │
+│    ▼                  ▼                  ▼                    ▼           │
+│ ┌──────────────────────────────────────────────────────────────────────┐  │
+│ │              MANAGEMENT SERVER INSTANCES (Single or HA)              │  │
+│ └──────────────────────────────────────────────────────────────────────┘  │
+│                                    │                                       │
+│                                    ▼                                       │
+│ ┌──────────────────────────────────────────────────────────────────────┐  │
+│ │                    MANAGED COLLECTORS                                │  │
+│ │  • Enroll via project secret (bindplane secret add)                 │  │
+│ │  • Receive config via OpAMP (bindplane rollout start)               │  │
+│ │  • Report status via OpAMP (bindplane get agents)                   │  │
+│ │  • Run data pipelines independently                                  │  │
+│ └──────────────────────────────────────────────────────────────────────┘  │
 │                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
+
+**Documentation References:**
+- [Architecture Overview](https://docs.bindplane.com/) — Official architecture
+- [Core Concepts](https://docs.bindplane.com/core-concepts) — Configurations, fleets, assignment
+- [Production Checklist](https://docs.bindplane.com/production-checklist/bindplane/single-instance) — Single vs HA deployment
 
 ---
 
@@ -187,6 +181,10 @@ MANAGEMENT STATE (in PostgreSQL)          DATA STATE (in collectors/destinations
 • Audit log entries                       • Parsed/transformed records
 • Offline package metadata                • SecOps pipeline processing
 ```
+
+**Documentation References:**
+- [Storage Components](https://docs.bindplane.com/deployment/kubernetes/server/components) — PostgreSQL, Prometheus, Event Bus
+- [Collector Management (OpAMP)](https://docs.bindplane.com/configuration/bindplane-otel-collector/opamp) — OpAMP protocol details
 
 ---
 
@@ -258,6 +256,13 @@ SCENARIO: Two management servers (A, B) behind load balancer
 ```
 
 Without shared event bus: Server B never knows about the change.
+
+**Documentation References:**
+- [Event Bus Options](https://docs.bindplane.com/production-checklist/bindplane/high-availability/event-bus) — Local, NATS, PubSub
+- [Server Configuration](https://docs.bindplane.com/configuration/bindplane) — Full YAML reference
+- [NATS as Event Bus](https://docs.bindplane.com/configuration/bindplane/nats-as-event-bus) — TLS, clustering
+- [Kubernetes Event Bus](https://docs.bindplane.com/deployment/kubernetes/server/components/event-bus) — Helm values
+- [Google PubSub Concepts](https://docs.cloud.google.com/pubsub/docs/pubsub-basics) — Topics, subscriptions
 
 ---
 
@@ -364,6 +369,11 @@ bindplane.yaml:
 • Good for: traditional on-prem enterprises
 ```
 
+**Documentation References:**
+- [Authentication Modes](https://docs.bindplane.com/configuration/bindplane/authentication) — System, OIDC, LDAP, Active Directory
+- [OIDC Setup](https://docs.bindplane.com/configuration/bindplane/authentication/openid-connect-authentication) — Detailed OIDC configuration
+- [v1.105.0 Release Notes](https://docs.bindplane.com/changelog/nov-2026/readme) — Auth improvements, first-login behavior
+
 ---
 
 ## 5. RBAC: Roles, Memberships & Scoped Keys
@@ -449,61 +459,200 @@ GOTCHA: WriteOfflineAgentVersions exists but "currently unlocks no operation"
         for API keys. Offline upload requires human login (basic auth).
 ```
 
-### 5.4 CLI: RBAC Operations
+### 5.4 CLI: RBAC Operations — Why/How/What
+
+#### `bindplane get users` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Inspect current project membership and roles before making changes |
+| **HOW** | `bindplane get users --profile <profile>` |
+| **WHAT** | Lists all users in the current project with their roles (admin/user/viewer) and organization membership status |
 
 ```bash
 # List users in current project
 bindplane get users --profile lab-admin
 
+# Output: USER_ID | EMAIL | NAME | PROJECT_ROLE | ORG_ROLE
+# Example: u123 | teja@example.com | teja | user | member
+```
+
+#### `bindplane add user` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Invite a new human to the project with a specific role |
+| **HOW** | `bindplane add user --email <email> --name <name> --create --profile <admin-profile>` |
+| **WHAT** | Creates user in Bindplane (if `--create`) and adds project membership with default role "user" |
+
+```bash
 # Invite user (creates if --create)
 bindplane add user --email teja@example.com --name teja --create --profile lab-admin
 
-# Set project role
-bindplane user set-project-role USER_ID --role user --profile lab-admin
-# Roles: admin | user | viewer
-
-# Promote to Organization Admin
-bindplane user promote-org-admin USER_ID --profile lab-admin
-
-# Remove from organization (also removes project access)
-bindplane user remove-from-org USER_ID --profile lab-admin
+# Required: profile must have Project Admin or Org Admin role
+# Result: User appears in get users with role "user"
 ```
+
+#### `bindplane user set-project-role` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Change a user's permission level within a project |
+| **HOW** | `bindplane user set-project-role <USER_ID> --role <admin|user|viewer> --profile <admin-profile>` |
+| **WHAT** | Updates the project membership role for the specified user |
+
+```bash
+# Promote to Project Admin
+bindplane user set-project-role u123 --role admin --profile lab-admin
+
+# Demote to Viewer
+bindplane user set-project-role u123 --role viewer --profile lab-admin
+```
+
+#### `bindplane user promote-org-admin` / `demote-org-admin` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Grant/remove organization-wide administrative authority |
+| **HOW** | `bindplane user promote-org-admin <USER_ID> --profile <org-admin-profile>` |
+| **WHAT** | Adds/removes Organization Admin role — can create projects, manage org settings, issue org-scoped keys |
+
+```bash
+# Grant Organization Admin
+bindplane user promote-org-admin u123 --profile lab-admin
+
+# Remove Organization Admin (keeps project memberships)
+bindplane user demote-org-admin u123 --profile lab-admin
+```
+
+#### `bindplane user remove-from-org` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Completely revoke a user's access to the organization and all its projects |
+| **HOW** | `bindplane user remove-from-org <USER_ID> --profile <org-admin-profile>` |
+| **WHAT** | Removes user from organization → automatically removes all project memberships |
+
+```bash
+# Full revocation
+bindplane user remove-from-org u123 --profile lab-admin
+```
+
+**Documentation References:**
+- [RBAC Reference](https://docs.bindplane.com/feature-guides/security-and-governance/role-based-access-control-rbac) — Complete role matrix
+- [Scoped API Keys](https://docs.bindplane.com/cli-and-api/scoped-api-keys) — Permissions, restrictions, org vs project scope
+- [Classic API Keys](https://docs.bindplane.com/cli-and-api/api-keys) — Legacy key behavior
+- [Users API](https://docs.bindplane.com/cli-and-api/api/users) — User management endpoints
 
 ---
 
 ## 6. Profiles & Credentials: The 403/401 Mystery
 
-### 6.1 The Four Identity Layers (Where Confusion Lives)
+### 6.1 Can You Use a Profile Without a User?
+
+**Short Answer: NO — a profile without a valid credential is useless.**
+
+### 6.2 Why Profiles Require Credentials
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│  PROFILE = CLIENT-SIDE STORAGE ONLY                                     │
+│  ─────────────────────────────────────────────────────────────────────  │
+│  A profile contains:                                                    │
+│  • server URL (--remote-url)                                            │
+│  • credential (ONE of: username+password, classic API key, scoped key) │
+│  • default project (--project)                                          │
+│                                                                         │
+│  A profile DOES NOT contain:                                            │
+│  ✗ User identity (that lives on the server)                            │
+│  ✗ Permissions (those come from the credential)                        │
+│  ✗ Project membership (that's server-side)                             │
+│                                                                         │
+│  Renaming a profile ≠ changing permissions                              │
+│  Copying a profile to another machine ≠ sharing identity                │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+### 6.3 The Four Identity Layers (Where Confusion Lives)
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ 1. HUMAN IDENTITY (IdP / Bindplane local)                              │
 │    └── Has roles: Org Admin, Project Admin/User/Viewer                 │
+│    └── Created via: IdP (OIDC/LDAP) or `bindplane add user --create`   │
 ├─────────────────────────────────────────────────────────────────────────┤
-│ 2. CLI PROFILE (client-side only, ~/.config/bindplane/profiles)        │
+│ 2. PROJECT MEMBERSHIP (Server-side link)                               │
+│    └── Links Human Identity → Project + Role                           │
+│    └── Managed via: `bindplane user set-project-role`                  │
+├─────────────────────────────────────────────────────────────────────────┤
+│ 3. CLI PROFILE (client-side only, ~/.config/bindplane/profiles)        │
 │    └── Stores: server URL + credential + default project               │
 │    └── Renaming profile ≠ changing permissions                         │
 ├─────────────────────────────────────────────────────────────────────────┤
-│ 3. CREDENTIAL PRESENTED WITH REQUEST                                   │
-│    ├── Username/Password  → binds to human identity                    │
+│ 4. CREDENTIAL PRESENTED WITH REQUEST                                   │
+│    ├── Username/Password  → binds to human identity + project role     │
 │    ├── Classic API Key    → inherits creator's project role            │
 │    └── Scoped API Key (bps_...) → explicit permissions + projects      │
 ├─────────────────────────────────────────────────────────────────────────┤
-│ 4. SERVER AUTHORIZATION DECISION                                       │
+│ 5. SERVER AUTHORIZATION DECISION                                       │
 │    └── Checks: credential valid? + project matches? +                  │
 │         operation allowed for (human role OR key scope)? +             │
 │         auth method supported for this endpoint?                       │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 6.2 401 vs 403: What They Actually Mean
+### 6.4 How to Link Profile → User → Project → Permissions
+
+```
+STEP 1: Human exists in Bindplane (via IdP or local)
+        │
+        ▼
+STEP 2: Human added to PROJECT with ROLE
+        bindplane add user --email teja@x.com --name teja --create --profile admin
+        bindplane user set-project-role <USER_ID> --role user --profile admin
+        │
+        ▼
+STEP 3: Human creates CLI PROFILE with their CREDENTIAL
+        bindplane profile set teja-cli --remote-url https://bp.lab \
+          --username teja@x.com --password '...' --project lab-project
+        │
+        ▼
+STEP 4: CLI uses profile → sends credential → server validates
+        bindplane get agents --profile teja-cli
+        │
+        ▼
+RESULT: Request authorized as "teja" with Project User role in "lab-project"
+```
+
+### 6.5 Org-Level vs Project-Level Profiles
+
+| Level | Profile Configuration | Use Case |
+|-------|----------------------|----------|
+| **Project-level** | `--project <project-id>` + credential scoped to project | Daily operations: configs, collectors, rollouts |
+| **Organization-level** | Organization-scoped API key + `--project <project-id>` per request | Cross-project automation, Org Admin tasks |
+
+**Key Point:** Even with an org-scoped key, **every request must specify `--project`** (sent as `X-Bindplane-Account-ID` header). The key grants *permission* across projects, but each operation targets one project.
+
+### 6.6 RBAC for Profiles — What You Can/Cannot Do
+
+| Action | Requires | Profile Role |
+|--------|----------|--------------|
+| `profile set` / `use` / `list` | Local file access only | Any (client-side) |
+| `profile get` (see secrets) | Local file read | Any (client-side) |
+| **Operations via profile** | Valid credential + server permissions | Depends on credential |
+| Create scoped key | Project Admin + UI/API | Project Admin |
+| Create org-scoped key | Org Admin + UI/API | Org Admin |
+
+**Profiles themselves have no RBAC** — they're just local files. The **credential inside** determines permissions.
+
+### 6.7 401 vs 403: What They Actually Mean
 
 | Status | Meaning | Typical Cause |
 |--------|---------|---------------|
 | **401 Unauthorized** | "I don't know who you are" | Missing/invalid credential, wrong auth method, expired token, scoped key with wrong/missing `X-Bindplane-Account-ID` |
 | **403 Forbidden** | "I know you, but you can't do this" | Valid credential but insufficient role/scope, scoped key missing `WriteConfigurations`/`WriteRollouts`, classic key used on endpoint requiring scoped key (v1.105.0+) |
 
-### 6.3 Three Experiments to Isolate the Problem
+### 6.8 Three Experiments to Isolate the Problem
 
 ```bash
 # EXPERIMENT 1: Same key, different profile names
@@ -523,33 +672,53 @@ bindplane get agents --profile lab-inventory --project lab      # Works
 bindplane get agents --profile lab-inventory --project prod     # 401 (key not scoped for prod)
 ```
 
-### 6.4 Profile Setup Recipes
+### 6.9 Profile Setup Recipes — Why/How/What
 
-**Basic Login (human, multi-user server):**
+#### Basic Login (Human, Multi-User Server)
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Use your human identity with full RBAC roles for interactive work |
+| **HOW** | `bindplane profile set <name> --remote-url <url> --username <user> --password <pass>` |
+| **WHAT** | Creates client-side profile storing URL + basic auth credentials + default project |
+
 ```bash
 read -rp 'URL: ' u; read -rp 'User: ' usr; read -rsp 'Pass: ' p; echo
 bindplane profile set lab-human --remote-url "$u" --username "$usr" --password "$p"
 unset p
 bindplane profile use lab-human
-bindplane get source-types
+bindplane get source-types  # Test: lists available source types
 ```
 
-**Scoped API Key (automation, least privilege):**
+#### Scoped API Key (Automation, Least Privilege)
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Automate with minimal permissions; keys expire; audit trail shows key name not human |
+| **HOW** | 1. UI: Project Settings → API Keys → Create → Scoped → Select permissions<br>2. CLI: `bindplane profile set <name> --remote-url <url> --api-key <key> --project <project>` |
+| **WHAT** | Creates profile with scoped key; every request sends `X-Bindplane-Api-Key` + `X-Bindplane-Account-ID` |
+
 ```bash
-# Create in UI: Project Settings → API Keys → Create → Scoped → Select permissions
 read -rp 'URL: ' u; read -rp 'Project: ' p; read -rsp 'Key: ' k; echo
 bindplane profile set lab-inventory --remote-url "$u" --api-key "$k" --project "$p"
 unset k
-bindplane get agents --profile lab-inventory
+bindplane get agents --profile lab-inventory  # Works if key has ReadAgents
 ```
 
-**Classic API Key (legacy, inherits creator's role):**
+#### Classic API Key (Legacy, Inherits Creator's Role)
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Simple automation where key inherits creator's full project role |
+| **HOW** | UI: Project Settings → API Keys → Create → Classic → `bindplane profile set <name> --remote-url <url> --api-key <key>` |
+| **WHAT** | Key binds to its project; no `--project` needed; sends only `X-Bindplane-Api-Key` |
+
 ```bash
 bindplane profile set lab-classic --remote-url "$u" --api-key "$CLASSIC_KEY"
-# No --project needed; key binds to its project
+bindplane get agents --profile lab-classic
 ```
 
-### 6.5 Profile ↔ Credential ↔ Permission Flow
+### 6.10 Profile ↔ Credential ↔ Permission Flow
 
 ```
 CLI COMMAND
@@ -585,50 +754,97 @@ CLI COMMAND
           200 OK  │  401 Unauthorized  │  403 Forbidden
 ```
 
+### 6.11 Profile Commands — Why/How/What
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `profile set` | Create/update connection profile | `bindplane profile set <name> --remote-url <url> [--username/--password \| --api-key] [--project]` | Writes client-side YAML with URL, auth, project |
+| `profile use` | Set default profile | `bindplane profile use <name>` | Updates default symlink |
+| `profile current` | Check active profile | `bindplane profile current` | Prints profile name |
+| `profile list` | See all profiles | `bindplane profile list` | Lists profile names |
+| `profile get` | Inspect profile (includes secrets!) | `bindplane profile get <name>` | Shows URL, auth type, project |
+| `profile delete` | Remove profile | `bindplane profile delete <name>` | Deletes profile file |
+
+**Documentation References:**
+- [CLI Profiles](https://docs.bindplane.com/cli-and-api/configuration) — Profile management
+- [Scoped API Keys](https://docs.bindplane.com/cli-and-api/scoped-api-keys) — Key creation, permissions, headers
+- [API Keys](https://docs.bindplane.com/cli-and-api/api-keys) — Classic vs scoped
+
 ---
 
 ## 7. Offline Package Hosting & Artifact Uploads
 
-### 7.1 Offline Mode Requirements
+### 7.1 What Is Offline Mode?
 
-```yaml
-# bindplane.yaml — top level
-offline: true
-licenseFile: /etc/bindplane/license.json   # Enterprise or Google edition required
+**Offline mode** = Bindplane server hosts collector installers/upgrades locally instead of fetching from GitHub/Internet.
+
+### 7.2 Why Use Offline Mode?
+
+| Reason | Explanation |
+|--------|-------------|
+| **Air-gapped networks** | No Internet access for collector VMs |
+| **Version pinning** | Control exactly which versions are available |
+| **Compliance** | Approved artifacts only, no external fetches |
+| **Speed** | Local LAN downloads faster than Internet |
+
+### 7.3 Mandatory Requirements for Offline Mode
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│ OFFLINE MODE CHECKLIST — ALL REQUIRED                                   │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│  1. LICENSE: Enterprise or Bindplane for Google edition                │
+│     • Verify: bindplane version --profile <p> shows edition            │
+│     • bindplane.yaml: licenseFile: /etc/bindplane/license.json         │
+│                                                                         │
+│  2. SERVER CONFIG: offline: true                                       │
+│     • bindplane.yaml: offline: true                                    │
+│     • Restart server after change                                      │
+│                                                                         │
+│  3. STORAGE: Agent upgrades folder writable                            │
+│     • Default: ~/.bindplane/agent-upgrades/                            │
+│     • Or: --agent-versions-agent-upgrades-folder /path                 │
+│     • Disk space: ~500MB per version per platform                      │
+│                                                                         │
+│  4. DATABASE: PostgreSQL accessible                                     │
+│     • Stores version metadata (not the binaries)                       │
+│                                                                         │
+│  5. HUMAN CREDENTIAL: Basic auth profile for uploads                   │
+│     • Scoped keys CANNOT upload (WriteOfflineAgentVersions no-op)      │
+│     • Must use username/password profile                               │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Edition gates:**
-- Offline hosting = **Enterprise** or **Bindplane for Google** edition
-- Embedded NATS (HA) = **Enterprise** edition
-- Verify: `bindplane version --profile lab-human` shows edition
-
-### 7.2 Upload Flow (Why 403/500/Timeout Happens)
+### 7.4 How Offline Upload Works — Step by Step
 
 ```
 CLI (upload agent-upgrade)
        │
        ├── 1. Auth check: profile credential + endpoint permissions
-       │       └── 403 here = wrong auth method or missing WriteOfflineAgentVersions
+       │       └── 403 here = wrong auth method (scoped key) or missing
+       │           WriteOfflineAgentVersions (but it's no-op for keys!)
        │
        ├── 2. Server receives multipart upload → streams to disk
-       │       └── 500 after ~120s = extraction timeout (I/O, disk, archive corrupt)
+       │       └── 500 after ~120s = extraction timeout (I/O, disk, corrupt)
        │
        ├── 3. Server extracts archive → validates structure
-       │       └── Fails silently if manifest missing or platform mismatch
+       │       └── Fails if manifest.json missing or platform mismatch
        │
        └── 4. Registers version in PostgreSQL → appears in get agent-versions
 ```
 
-### 7.3 Upload Troubleshooting Checklist
+### 7.5 Upload Troubleshooting Checklist
 
 | Symptom | Check |
 |---------|-------|
-| **403 in <100ms** | Profile uses scoped key? `WriteOfflineAgentVersions` granted? **But**: docs say this permission "currently unlocks no operation" for API keys. Try basic-login profile instead. |
+| **403 in <100ms** | Profile uses scoped key? **Use basic-login human profile instead.** `WriteOfflineAgentVersions` permission exists but "currently unlocks no operation" for API keys (v1.105.0 docs). |
 | **500 after ~120s** | `tar -tzf artifacts.tar.gz` valid? Disk space? `/tmp` on same volume? Server logs: `journalctl -u bindplane -f` |
 | **Upload succeeds but version not listed** | Archive structure: must contain `manifest.json` + platform dirs (`linux_amd64/`, `windows_amd64/`) |
 | **Windows installer fails** | Archive contains `.msi` + `.ps1`? Check `bindplane install --help` output for generated command. Test `.msi` manually on target VM. |
 
-### 7.4 Artifact Archive Structure (v1.113.1 Example)
+### 7.6 Artifact Archive Structure (v1.113.1 Example)
 
 ```bash
 tar -tzf observiq-otel-collector-v1.113.1-artifacts.tar.gz
@@ -644,24 +860,88 @@ tar -tzf observiq-otel-collector-v1.113.1-artifacts.tar.gz
 
 > **v1.105.0 note:** Release notes mention Windows package selection changes. Verify your server accepts the layout before assuming newer packaging works.
 
-### 7.5 Offline Upload CLI Flow
+### 7.7 Offline Upload CLI Flow — Why/How/What
+
+#### `bindplane get agent-versions` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | See what collector versions are already registered before uploading |
+| **HOW** | `bindplane get agent-versions --profile <profile>` |
+| **WHAT** | Lists all agent versions in PostgreSQL with platform, version, upload time |
 
 ```bash
-# 1. Check current versions
 bindplane get agent-versions --profile lab-human
+# Output: VERSION | PLATFORM | UPLOADED_AT | STATUS
+# Example: v1.113.1 | linux_amd64 | 2026-11-30 | ready
+```
 
-# 2. Upload (requires human basic-login profile, NOT scoped key)
+#### `bindplane upload agent-upgrade` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Register a new collector release for offline installation/upgrade |
+| **HOW** | `bindplane upload agent-upgrade <path-to-artifacts.tar.gz> --profile <human-profile>` |
+| **WHAT** | 1. Uploads archive to server<br>2. Server extracts to `agent-upgrades-folder`<br>3. Validates manifest.json<br>4. Registers version in PostgreSQL |
+
+```bash
+# MUST use human basic-login profile (scoped keys don't work for this)
 bindplane upload agent-upgrade ./observiq-otel-collector-v1.113.1-artifacts.tar.gz --profile lab-human
 
-# 3. Verify registered
+# Verify
 bindplane get agent-versions --profile lab-human
+```
 
-# 4. Check collectors needing upgrade
+#### `bindplane install collector` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Generate platform-specific install command for target machine |
+| **HOW** | `bindplane install collector --profile <profile>` |
+| **WHAT** | Outputs shell command with server URL, enrollment key, download URL |
+
+```bash
+# Get install command for Linux AMD64
+bindplane install collector --profile lab-human
+
+# Output example:
+# curl -sSL https://bp.lab/agent/install.sh | bash -s -- --enrollment-key=abc123
+```
+
+#### `bindplane update agent` — WHY/HOW/WHAT
+
+| Aspect | Detail |
+|--------|--------|
+| **WHY** | Upgrade an existing collector to a registered version |
+| **HOW** | `bindplane update agent <AGENT_ID> --version <version> --profile <profile>` |
+| **WHAT** | Sends OpAMP command to collector → collector downloads new binary → restarts |
+
+```bash
+# List agents to get ID
 bindplane get agents --profile lab-human
 
-# 5. Upgrade specific collector
-bindplane update agent AGENT_ID --version v1.113.1 --profile lab-human
+# Upgrade specific agent
+bindplane update agent agent-abc123 --version v1.113.1 --profile lab-human
+
+# Verify
+bindplane get agents --profile lab-human  # Check version column
 ```
+
+### 7.8 Online vs Offline Comparison
+
+| Aspect | Online Mode | Offline Mode |
+|--------|-------------|--------------|
+| **Version discovery** | `sync agent-version` from GitHub | Manual `upload agent-upgrade` |
+| **Collector install** | Downloads from GitHub releases | Downloads from local server |
+| **Collector upgrade** | Downloads from GitHub | Downloads from local server |
+| **License required** | Any | Enterprise / Google Edition |
+| **Internet needed** | Yes (server + collectors) | No (after initial artifact upload) |
+| **Auth for upload** | N/A (GitHub) | Human basic-login profile |
+
+**Documentation References:**
+- [Offline Package Hosting](https://docs.bindplane.com/configuration/bindplane/offline-collector-package-installation-and-upgrades) — Complete offline guide
+- [Upload API](https://docs.bindplane.com/cli-and-api/api/offline-agent-version) — API reference
+- [Collector Releases](https://github.com/observIQ/bindplane-otel-collector) — Source artifacts
 
 ---
 
@@ -722,6 +1002,10 @@ Detection rules / Search queries (run later, on stored data)
 | **Bindplane Enterprise Google Edition** | Advanced conditional filters, sampling, duplicate removal, PII masking, SIEM migration routing. Included for SecOps Enterprise Plus customers. |
 | **Google SecOps Enterprise/Plus** | Managed data processing pipelines. Bindplane console integration requires v1.96.4+. |
 
+**Documentation References:**
+- [Google Collector Deployment](https://docs.cloud.google.com/chronicle/docs/ingestion/use-bindplane-agent) — Bindplane + SecOps architecture
+- [Google SecOps Data Processing](https://docs.cloud.google.com/chronicle/docs/ingestion/data-processing-pipeline) — Pipeline order, supported streams, permissions
+
 ---
 
 ## 9. Configuration Lifecycle: Change → Rollout → Verify
@@ -769,27 +1053,45 @@ CONFIGURATION ASSIGNMENT ORDER (first match wins):
 | **Standard** | Deploys in growing batches (10% → 25% → 50% → 100%) | General production |
 | **Progressive** | Defined stages, each requires approval | Critical changes, compliance |
 
-### 9.5 End-to-End Walkthrough
+### 9.5 End-to-End Walkthrough — Why/How/What
 
 ```bash
 # 1. Teja (Project User): Inspect current config
+# WHY: Understand baseline before editing
+# HOW: bindplane get configuration <name> --export -o yaml
+# WHAT: Exports full configuration YAML to file
 bindplane get configuration windows-lab --export -o yaml > windows-lab.yaml
 
 # 2. Teja: Create draft with new source
+# WHY: Make changes without affecting live collectors
+# HOW: bindplane copy configuration <src> <dst> → edit YAML → bindplane apply
+# WHAT: Creates new configuration resource with draft revision
 bindplane copy configuration windows-lab windows-lab-v2
 # Edit windows-lab-v2.yaml → add windows_event_log source
 bindplane apply -f windows-lab-v2.yaml
 
 # 3. Verify draft exists (not yet live)
+# WHY: Confirm changes saved before rollout
+# HOW: bindplane get configuration <name> --export
+# WHAT: Shows draft revision in PostgreSQL
 bindplane get configuration windows-lab-v2 --export -o yaml
 
 # 4. Priya (Project Admin): Start rollout to lab group
+# WHY: Deploy configuration to target collectors
+# HOW: bindplane rollout start <config> --fleet <fleet-name>
+# WHAT: Creates rollout record, server pushes config via OpAMP to matched collectors
 bindplane rollout start windows-lab-v2 --fleet lab-group
 
 # 5. Watch rollout
+# WHY: Monitor deployment progress and catch failures
+# HOW: bindplane rollout status <config> --watch
+# WHAT: Shows per-collector status: pending → configuring → configured/failed
 bindplane rollout status windows-lab-v2 --watch
 
 # 6. Verify collector picked it up
+# WHY: Confirm collector reports new configuration
+# HOW: bindplane get agents
+# WHAT: Shows agent status, assigned configuration, applied revision
 bindplane get agents --profile lab-inventory | grep windows-lab-v2
 
 # 7. Generate test event on Windows (PowerShell as Admin)
@@ -810,9 +1112,184 @@ bindplane get agents --profile lab-inventory | grep windows-lab-v2
 | Test event arrives | SecOps search `LAB_KEEP` | 1 record found |
 | Filter works | SecOps search `LAB_DROP` | 0 records found |
 
+**Documentation References:**
+- [Core Concepts](https://docs.bindplane.com/core-concepts) — Configurations, fleets, assignment precedence
+- [Gateway Architecture](https://docs.bindplane.com/core-concepts/gateways) — Gateway resource vs collector vs extension
+- [Rollouts](https://docs.bindplane.com/cli-and-api/cli/reference) — Rollout commands
+- [Collector Resilience](https://docs.bindplane.com/production-checklist/bindplane-otel-collector/resilience) — Queues, retries, persistence
+- [Heartbeats](https://docs.bindplane.com/configuration/bindplane-otel-collector/opamp/heartbeats) — Connection health
+
 ---
 
-## 10. Troubleshooting Matrix
+## 10. Complete CLI Command Reference (Why/How/What)
+
+### 10.1 Profile Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `profile set` | Create/update connection profile | `bindplane profile set <name> --remote-url <url> [--username/--password \| --api-key] [--project]` | Writes client-side YAML with URL, auth, project |
+| `profile use` | Set default profile | `bindplane profile use <name>` | Updates default symlink |
+| `profile current` | Check active profile | `bindplane profile current` | Prints profile name |
+| `profile list` | See all profiles | `bindplane profile list` | Lists profile names |
+| `profile get` | Inspect profile (includes secrets!) | `bindplane profile get <name>` | Shows URL, auth type, project |
+| `profile delete` | Remove profile | `bindplane profile delete <name>` | Deletes profile file |
+
+### 10.2 Discovery Commands (Read-Only)
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get source-types` | See available input types | `bindplane get source-types --profile <p>` | Lists: windows_event_log, file, syslog, etc. |
+| `get processor-types` | See available processors | `bindplane get processor-types --profile <p>` | Lists: filter, parse_json, add_fields, etc. |
+| `get destination-types` | See available outputs | `bindplane get destination-types --profile <p>` | Lists: google_chronicle, splunk_hec, otlp, etc. |
+| `get agent-types` | See collector families | `bindplane get agent-types --profile <p>` | Lists: observiq-otel-collector, etc. |
+| `get agent-versions` | See registered versions | `bindplane get agent-versions --profile <p>` | Lists versions with platform, status |
+| `get available-components` | Check component compatibility | `bindplane get available-components --profile <p>` | Shows which components exist in each version |
+| `get projects` | List accessible projects | `bindplane get projects --profile <p>` | Lists projects user can access |
+
+### 10.3 Configuration Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get configurations` | List all configs | `bindplane get configurations --profile <p>` | Lists config names, revisions |
+| `get configuration <name> --export` | View full config YAML | `bindplane get configuration <name> --export -o yaml` | Exports complete configuration |
+| `apply -f <file>` | Create/update config from YAML | `bindplane apply -f config.yaml --profile <p>` | Saves to PostgreSQL as draft revision |
+| `copy configuration <src> <dst>` | Duplicate config for editing | `bindplane copy configuration old new --profile <p>` | Creates new config resource copying source |
+| `delete configuration <name>` | Remove unused config | `bindplane delete configuration <name> --profile <p>` | Deletes from PostgreSQL (check assignments first!) |
+
+### 10.4 Collector Management Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get agents` / `get collectors` | List registered collectors | `bindplane get agents --profile <p>` | Shows: ID, name, status, config, version, labels |
+| `get collectors --profile <p> -o yaml` | Full collector details | `bindplane get collectors --profile <p> -o yaml` | Exports all collector metadata |
+| `install collector` | Get install command for target | `bindplane install collector --profile <p>` | Outputs platform-specific install script |
+| `update agent <id> --version <v>` | Upgrade collector software | `bindplane update agent <id> --version v1.113.1 --profile <p>` | Sends OpAMP upgrade command |
+| `delete collector <id>` | Remove collector registration | `bindplane delete collector <id> --profile <p>` | Removes from PostgreSQL (doesn't uninstall OS service) |
+
+### 10.5 Secret/Enrollment Key Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `secret add` | Create enrollment key | `bindplane secret add --name <name> --profile <p>` | Generates secret for collector registration |
+| `secret get` | List enrollment keys | `bindplane secret get --profile <p>` | Shows keys with creation time, default status |
+| `secret default <name>` | Set default enrollment key | `bindplane secret default <name> --profile <p>` | New collectors use this key automatically |
+| `secret rename <old> <new>` | Rename key | `bindplane secret rename old new --profile <p>` | Updates key name |
+| `secret delete <name>` | Revoke enrollment key | `bindplane secret delete <name> --profile <p>` | Prevents new collectors from using it |
+
+**Key Rotation Flow:**
+```bash
+# 1. Add replacement key
+bindplane secret add --name rotation-2026-12 --profile lab-admin
+
+# 2. Set as default
+bindplane secret default rotation-2026-12 --profile lab-admin
+
+# 3. Migrate collectors (reinstall or update enrollment)
+# 4. Verify all collectors reconnected
+bindplane get agents --profile lab-admin
+
+# 5. Retire old key
+bindplane secret delete old-key --profile lab-admin
+```
+
+### 10.6 Rollout Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `rollout start <config> --fleet <fleet>` | Deploy config to collectors | `bindplane rollout start windows-lab-v2 --fleet lab-group --profile <p>` | Creates rollout, pushes config via OpAMP |
+| `rollout status <config>` | Monitor deployment | `bindplane rollout status windows-lab-v2 --watch --profile <p>` | Shows per-collector: pending/configuring/configured/failed |
+| `rollout pause <config>` | Pause in-progress rollout | `bindplane rollout pause windows-lab-v2 --profile <p>` | Stops further collector updates |
+| `rollout resume <config>` | Resume paused rollout | `bindplane rollout resume windows-lab-v2 --profile <p>` | Continues from where paused |
+| `rollout update <config> --stage <n>` | Advance progressive rollout | `bindplane rollout update windows-lab-v2 --stage 2 --profile <p>` | Moves to next approval stage |
+
+### 10.7 Label Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `label agent <id> key=value` | Tag collector for selection | `bindplane label agent agent-123 env=lab tier=frontend --profile <p>` | Adds labels to collector metadata |
+| `label agent <id> --list` | View collector labels | `bindplane label agent agent-123 --list --profile <p>` | Shows current labels |
+| `label agent <id> --selector "env=lab"` | Filter collectors by label | `bindplane label agent --selector "env=lab" --list --profile <p>` | Lists agents matching label |
+
+**Label → Assignment Link:**
+```
+Labels determine fleet membership → Fleet gets configuration → Collector receives config
+```
+
+### 10.8 Fleet/Gateway Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get fleets` | List edge fleets | `bindplane get fleets --profile <p>` | Shows fleet names, member selectors |
+| `get gateways` | List gateway resources | `bindplane get gateways --profile <p>` | Shows gateway names, assigned configs |
+| `apply -f fleet.yaml` | Create fleet/gateway | `bindplane apply -f fleet.yaml --profile <p>` | Registers fleet/gateway resource |
+
+### 10.9 User/RBAC Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `get users` | List project members | `bindplane get users --profile <p>` | Shows users with roles |
+| `add user --email --name --create` | Invite user | `bindplane add user --email x@y.com --name x --create --profile <p>` | Creates user + project membership (role=user) |
+| `user set-project-role <id> --role <r>` | Change project role | `bindplane user set-project-role u123 --role admin --profile <p>` | Updates membership role |
+| `user promote-org-admin <id>` | Grant org admin | `bindplane user promote-org-admin u123 --profile <p>` | Adds Org Admin role |
+| `user demote-org-admin <id>` | Remove org admin | `bindplane user demote-org-admin u123 --profile <p>` | Removes Org Admin role |
+| `user remove-from-org <id>` | Full revocation | `bindplane user remove-from-org u123 --profile <p>` | Removes from org + all projects |
+
+### 10.10 Offline/Online Software Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `sync agent-version` | Fetch releases from GitHub | `bindplane sync agent-version --profile <p>` | Downloads latest releases to server (online mode only) |
+| `upload agent-upgrade <file>` | Register offline release | `bindplane upload agent-upgrade ./artifacts.tar.gz --profile <human-profile>` | Extracts + registers version in PostgreSQL |
+| `get agent-versions` | List registered versions | `bindplane get agent-versions --profile <p>` | Shows available versions for install/upgrade |
+
+### 10.11 Migration Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `migrate-configuration splunk` | Import Splunk UF configs | `bindplane migrate-configuration splunk ./host1 --platform linux --profile <p>` | Converts inputs.conf/outputs.conf → Bindplane resources |
+| `migrate-configuration chronicle` | Import Chronicle Forwarder | `bindplane migrate-configuration chronicle ./config.yaml --profile <p>` | Converts Chronicle Forwarder config → Bindplane resources |
+
+### 10.12 Admin/Database Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `migrate` | Run DB schema migrations | `bindplane migrate --profile <p>` | Applies pending SQL + Go migrations |
+| `migrate --status` | Check migration status | `bindplane migrate --status --profile <p>` | Shows applied/pending migrations |
+| `admin vacuum-stats` | Check DB maintenance | `bindplane admin vacuum-stats --profile <p>` | Shows last vacuum, table stats |
+| `admin vacuum-analyze` | Manual vacuum | `bindplane admin vacuum-analyze --profile <p>` | Runs PostgreSQL VACUUM ANALYZE |
+
+### 10.13 AI Skill Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `skill install` | Install AI assistant integration | `bindplane skill install` | Writes skill file for supported AI (Claude, etc.) |
+| `skill update` | Update skill to match CLI | `bindplane skill update` | Refreshes skill after CLI upgrade |
+| `skill uninstall` | Remove AI integration | `bindplane skill uninstall` | Deletes skill file |
+
+**What the Skill Enables:**
+- Ask AI: "Show me all collectors in lab project with status"
+- AI runs: `bindplane get agents --profile lab-inventory`
+- AI interprets output, suggests next steps
+- Reduces CLI lookup time for complex operations
+
+### 10.14 Server Commands
+
+| Command | WHY | HOW | WHAT |
+|---------|-----|-----|------|
+| `init server` | First-time server setup | `bindplane init server` | Interactive wizard → generates bindplane.yaml |
+| `init client` | First-time client setup | `bindplane init client` | Creates default profile |
+| `init auth` | Configure authentication | `bindplane init auth` | Guides through auth type selection |
+| `init license` | Apply license | `bindplane init license` | Validates + stores license |
+| `serve` | Start management server | `bindplane serve` | Runs server (REST + GraphQL + OpAMP + WebSocket) |
+
+**Documentation References:**
+- [CLI Reference](https://docs.bindplane.com/cli-and-api/cli/reference) — All commands
+- [AI Skill](https://docs.bindplane.com/cli-and-api/cli/ai-skill) — Skill installation
+- [Multi-Project Migration](https://docs.bindplane.com/configuration/bindplane/migration/multi-project-migration) — Project migration workflow
+
+---
+
+## 11. Troubleshooting Matrix
 
 | Symptom | Layer | Discriminating Check | Likely Cause |
 |---------|-------|---------------------|--------------|
@@ -828,7 +1305,7 @@ bindplane get agents --profile lab-inventory | grep windows-lab-v2
 
 ---
 
-## 11. Quick Reference: CLI by Ownership & Effect
+## 12. Quick Reference: CLI by Ownership & Effect
 
 | Command | Owner | Changes Server State? | Typical Use |
 |---------|-------|----------------------|-------------|
@@ -854,10 +1331,11 @@ bindplane get agents --profile lab-inventory | grep windows-lab-v2
 | `admin` | Server admin | **Yes** | DB maintenance |
 | `migrate` | Server admin | **Yes** | DB schema migration |
 | `migrate-configuration` | Client → Server | **Yes** | Splunk/Chronicle import |
+| `skill` | Client | No | AI assistant integration |
 
 ---
 
-## Appendix: Key Links
+## Appendix: Key Documentation Links
 
 | Topic | Link |
 |-------|------|
@@ -883,4 +1361,4 @@ bindplane get agents --profile lab-inventory | grep windows-lab-v2
 
 ---
 
-*Generated for Bindplane v1.105.0 / Collector v1.113.1 lab use. Update version references when upgrading.*
+*Generated for Bindplane v1.105.x / Collector v1.113.x lab use. Update version references when upgrading.*
