@@ -1,0 +1,169 @@
+Serves websockets for agents, REST for cli, and GraphQL.
+
+Usage:
+  bindplane serve [flags]
+
+Flags:
+  -c, --config string    Full path to configuration file
+  -h, --help             help for serve
+      --profile string   Configuration profile name to use
+      --skip-seed        If true, store will not seed ResourceTypes present in /resources
+
+Global Flags:
+      --agent-versions-agent-upgrades-folder string       The path to the folder to use for agent upgrades (default "/home/teja/.bindplane/agent-upgrades")
+      --agent-versions-sync-interval duration             The interval at which to sync agent versions (default 1h0m0s)
+      --agents-auth-secret-key-headers strings            The HTTP header to read the secret key from (default [X-Bindplane-Authorization,Authorization])
+      --agents-auth-type string                           The type of authentication to use for agents. Comma-separated for multiple methods. Valid: secretKey, oauth (default "secretKey")
+      --agents-heartbeat-expiry-interval duration         The interval between reaping expired agents (default 30s)
+      --agents-heartbeat-interval duration                The interval on which to perform a heartbeat over agent connections (default 30s)
+      --agents-heartbeat-ttl duration                     The amount of time between agent-initiated heartbeat messages before an agent connection expires (default 1m0s)
+      --agents-max-simultaneous-connections int           The maximum number of goroutines that will service opamp connections concurrently (default 10)
+      --agents-rebalance-interval duration                The interval between rebalancing agents (default 1h0m0s)
+      --agents-rebalance-jitter int                       The maximum percentage jitter to add to the rebalance interval
+      --agents-rebalance-percentage int                   The percentage of agents to rebalance
+      --api-key string                                    The API key to use for authentication
+      --audit-trail-retention-days int                    The number of days to retain audit trail events (default 30)
+      --auth-sessions-strict-mode                         Whether to use strict mode for session cookies
+      --auth-type string                                  The type of authentication to use. One of: ldap|system|active-directory|oidc (default "system")
+      --cors-allowed-origins string                       The allowed origin for CORS requests
+      --event-bus-health-interval duration                The interval between health check attempts (default 15s)
+      --event-bus-health-required-hosts int               The minimum number of hosts required for a successful health check (default 1)
+      --event-bus-type string                             The type of eventBus to use. One of: local|nats (default "local")
+      --host string                                       Domain on which the server will run (default "127.0.0.1")
+      --ldap-base-dn string                               The base domain name to use for the set of users
+      --ldap-bind-password string                         The password to bind with LDAP credentials
+      --ldap-bind-user string                             The username to bind with LDAP credentials
+      --ldap-port string                                  The server's port to connect to for LDAP/AD authentication
+      --ldap-protocol string                              The protocol to connect to the LDAP Server. One of ldap|ldaps (default "ldap")
+      --ldap-search-filter string                         The filer to use when searching for a user
+      --ldap-server string                                The server to connect to for LDAP/AD authentication
+      --ldap-tls-ca strings                               The path to the TLS CA files. Optional, if not provided the host's root CA set will be used
+      --ldap-tls-cert string                              The path to the TLS certificate for mutual TLS authentication
+      --ldap-tls-key string                               The path to the TLS private key for mutual TLS authentication
+      --ldap-tls-skip-verify                              Whether to skip TLS verification
+      --license string                                    The license key for the application
+      --logging-file-path string                          Path to the log file (default "/home/teja/.bindplane/bindplane.log")
+      --logging-level string                              Log level to use. One of: debug|info|warn|error
+      --logging-output string                             Output of the log. One of: file|stdout (default "file")
+      --max-concurrency int                               The maximum number of concurrent opamp operations (default 10)
+      --metrics-interval duration                         Interval to export metrics at (default 1m0s)
+      --metrics-otlp-endpoint string                      The gRPC endpoint to send metrics to, if using OTLP
+      --metrics-otlp-insecure                             Whether to use insecure TLS for metrics
+      --metrics-otlp-keep-alive-enabled                   Whether to send gRPC keepalive pings on the OTLP metrics connection
+      --metrics-otlp-keep-alive-permit-without-stream     Whether to send gRPC keepalive pings on the OTLP metrics connection when there are no active streams
+      --metrics-otlp-keep-alive-time duration             Interval between gRPC keepalive pings on the OTLP metrics connection (default 30s)
+      --metrics-otlp-keep-alive-timeout duration          Time to wait for a gRPC keepalive ping ack before closing the OTLP metrics connection (default 20s)
+      --metrics-otlp-temporality string                   The aggregation temporality for OTLP metrics, one of cumulative or delta (default "cumulative")
+      --metrics-prometheus-endpoint string                The HTTP endpoint to send metrics to, if using Prometheus (default "/metrics")
+      --metrics-prometheus-password string                The basic auth password for the Prometheus endpoint, if any
+      --metrics-prometheus-username string                The basic auth username for the Prometheus endpoint, if any
+      --metrics-type string                               The type of metrics to use. One of: otlp
+      --nats-client-endpoint string                       The endpoint to connect to in the form of nats://<host>:<port> (default "nats://localhost:4222")
+      --nats-client-name string                           The name of the client. This is used to identify the client and should be unique. defaults to the system's hostname if unset
+      --nats-client-subject string                        The subject to publish and consume events (default "bindplane-event-bus")
+      --nats-enable-tls                                   Whether or not to use TLS
+      --nats-server-client-host string                    The address the server listens on for client connections (default "localhost")
+      --nats-server-client-port int                       The port the server listens on for client connections (default 4222)
+      --nats-server-cluster-advertise string              The host and port endpoint the server advertises to other servers in the cluster, in the form of <host>:<port>
+      --nats-server-cluster-host string                   The address the server listens on for cluster connections (default "localhost")
+      --nats-server-cluster-name string                   The name of the cluster the server belongs to (default "bindplane")
+      --nats-server-cluster-port int                      The port the server listens on for cluster connections (default 6222)
+      --nats-server-cluster-routes strings                The routes the server will use to connect to other servers in the cluster, in the form of nats://<host>:<port>
+      --nats-server-enable                                Indicates if the NATS server should be enabled
+      --nats-server-http-host string                      The address the server listens on for HTTP API requests (default "localhost")
+      --nats-server-http-port int                         The port the server listens on for HTTP API requests (default 8222)
+      --nats-server-name string                           The name of the server. This is used to identify the server and should be unique. defaults to the system's hostname if unset
+      --nats-tls-ca strings                               The path to the TLS CA files
+      --nats-tls-cert string                              The path to the TLS certificate
+      --nats-tls-key string                               The path to the TLS private key
+      --nats-tls-skip-verify                              Whether to skip TLS verification
+      --offline                                           Whether the server is in offline mode
+      --oidc-claims-hold-capacity int                     The maximum number of held provider claim entries in the memory cache (default 20000)
+      --oidc-claims-hold-ttl duration                     How long provider claims read at the OIDC callback stay usable for the login that follows. Must be between 1m and 60m (default 5m0s)
+      --oidc-custom-claims-admin-group-name string        The custom group name that indicates admin role
+      --oidc-custom-claims-default-role string            The custom claim name for default role assignment
+      --oidc-custom-claims-group-ids string               The custom claim name for group IDs (fallback if groups not set)
+      --oidc-custom-claims-groups string                  The custom claim name for user groups
+      --oidc-custom-claims-org-admin-group-name string    The custom group name that indicates organization admin status
+      --oidc-custom-claims-organization-admin string      The custom claim name indicating organization admin status
+      --oidc-custom-claims-projects string                The custom claim name for Bindplane project assignments
+      --oidc-custom-claims-projects-group-prefix string   The custom group prefix for project assignments
+      --oidc-custom-claims-roles string                   The custom claim name for user roles
+      --oidc-custom-claims-user-group-name string         The custom group name that indicates user role
+      --oidc-custom-claims-viewer-group-name string       The custom group name that indicates viewer role
+      --oidc-disable-invitations                          Whether to disable invitations for OIDC
+      --oidc-introspection-claim-precedence string        Which source wins when the ID token and the introspection response both carry a claim. One of: introspection|id_token (default "introspection")
+      --oidc-introspection-client-auth-method string      How Bindplane authenticates to the introspection endpoint. One of: client_secret_basic|client_secret_basic_urlencoded|client_secret_post (default "client_secret_basic")
+      --oidc-introspection-client-id string               The client ID used to authenticate to the introspection endpoint. Uses the OIDC login client when empty
+      --oidc-introspection-client-secret string           The client secret used to authenticate to the introspection endpoint. Required when introspection clientID is set
+      --oidc-introspection-enabled                        Whether to call the OIDC provider's token introspection endpoint during login
+      --oidc-introspection-endpoint string                The OIDC token introspection endpoint URL. Read from provider discovery when empty
+      --oidc-introspection-timeout duration               The timeout for a single introspection request (default 10s)
+      --oidc-issuer string                                The issuer URL for OIDC
+      --oidc-oauth2-client-id string                      The client ID for OIDC
+      --oidc-oauth2-client-secret string                  The client secret for OIDC
+      --oidc-scopes strings                               The scopes to request from OIDC
+      --oidc-user-info-claim-precedence string            Which source wins when the ID token and the UserInfo response both carry a claim. One of: userinfo|id_token (default "userinfo")
+      --oidc-user-info-enabled                            Whether to call the OIDC provider's UserInfo endpoint during login
+      --oidc-user-info-endpoint string                    The OIDC UserInfo endpoint URL. Read from provider discovery when empty
+      --oidc-user-info-timeout duration                   The timeout for a single UserInfo request (default 10s)
+  -o, --output string                                     Output format for client commands. One of: json|table|yaml|raw (default "table")
+      --password string                                   Password for basic auth (default "admin")
+      --port string                                       Port on which the server will run (default "3001")
+      --postgres-connect-timeout duration                 Maximum time to wait when connecting to PostgreSQL (default 30s)
+      --postgres-database string                          The PostgreSQL database name (default "bindplane")
+      --postgres-host string                              The hostname of PostgreSQL server (default "localhost")
+      --postgres-max-connections int                      The maximum number of simultaneous connections to PostgreSQL (default 100)
+      --postgres-max-idle-connections int                 The maximum number of connections to PostgreSQL that remain open while not in use (default 50)
+      --postgres-max-idle-time duration                   The maximum amount of time a connection may remain idle before being closed (default 1m0s)
+      --postgres-max-lifetime duration                    The maximum amount of time a connection may remain open (default 6h0m0s)
+      --postgres-password string                          The PostgreSQL password
+      --postgres-port string                              The port of the PostgreSQL (default "5432")
+      --postgres-schema string                            The PostgreSQL schema to use (default "public")
+      --postgres-ssl-cert string                          The path to the certificate for the PostgreSQL server, required when ssl mode is 'verify-full'
+      --postgres-ssl-key string                           The path to the private key for the PostgreSQL server, required when ssl mode is 'verify-full'
+      --postgres-ssl-mode string                          The PostgreSQL sslmode. One of: disable|require|verify-ca|verify-full (default "disable")
+      --postgres-ssl-root-cert string                     The path to the root certificate for the PostgreSQL server, required when ssl mode is 'verify-ca'
+      --postgres-statement-timeout duration               Maximum time to wait when executing a statement (default 1m0s)
+      --postgres-username string                          The PostgreSQL username
+      --project string                                    Project to be used when communicating with the server
+      --prometheus-auth-password string                   Password for Prometheus basic auth
+      --prometheus-auth-type string                       How to authenticate to Prometheus. One of none|basic (default "none")
+      --prometheus-auth-username string                   Username for Prometheus basic auth
+      --prometheus-enable-remote                          Indicates if a remote Prometheus instance is used for measurements
+      --prometheus-enable-tls                             Whether or not to use TLS
+      --prometheus-host string                            Hostname of the Prometheus server (default "localhost")
+      --prometheus-local-folder string                    The path to the folder that contains the Prometheus binary and dependencies (default "/home/teja/.bindplane/prometheus")
+      --prometheus-port string                            Port to connect to the Prometheus server (default "9090")
+      --prometheus-query-path-prefix string               Optional path prefix for Prometheus query endpoint
+      --prometheus-remote-write-endpoint string           Remote write endpoint (default "/api/v1/write")
+      --prometheus-remote-write-host string               Remote write host if different than host. Only applicable if enableRemote is true
+      --prometheus-remote-write-port string               Remote write port if different than port. Only applicable if enableRemote is true
+      --prometheus-tls-ca strings                         The path to the TLS CA files
+      --prometheus-tls-cert string                        The path to the TLS certificate
+      --prometheus-tls-key string                         The path to the TLS private key
+      --prometheus-tls-skip-verify                        Whether to skip TLS verification
+      --remote-url string                                 The URL used by the client to reach the server
+      --rollouts-interval duration                        Interval between updates of rollouts (default 5s)
+      --session-secret string                             Secret used to encode sessions (default "5cdd2530-c4ee-4294-ad8f-217a9406eaf2")
+      --store-event-merge-window duration                 The window to merge events across (default 100ms)
+      --store-max-events int                              The maximum number of events to batch in a store operation (default 100)
+      --store-summary-rollup-retention-days int           The number of days to retain daily summary rollup data (default 365)
+      --tls-ca strings                                    The path to the certificate authority file used to verify certificates
+      --tls-cert string                                   The path to the TLS certificate
+      --tls-key string                                    The path to the TLS private key
+      --tls-min-version string                            The minimum TLS version to use. One of: 1.2|1.3 (default "1.3")
+      --tls-skip-verify                                   Whether to skip TLS verification
+      --tracing-otlp-endpoint string                      The endpoint to send tracing data to, if using OTLP
+      --tracing-otlp-insecure                             Whether to use insecure TLS for tracing
+      --tracing-sampling-rate float                       Ratio between 0 and 1 that determines what percentage of traces to keep
+      --tracing-type string                               The type of tracing to use. One of: otlp|google
+      --transform-agent-enable-remote                     Indicates if remote transform agents should be used for realtime preview
+      --transform-agent-remote-agents strings             List of remote agents to connect to in 'host:port' format
+      --transform-agent-tls-ca strings                    The path to the TLS CA files
+      --transform-agent-tls-cert string                   The path to the TLS certificate for mutual TLS authentication
+      --transform-agent-tls-key string                    The path to the TLS private key for mutual TLS authentication
+      --transform-agent-tls-skip-verify                   Whether to skip TLS verification for remote transform agents
+      --transform-agent-transform-agents-folder string    The path to the folder that contains the transform agent binaries (default "/home/teja/.bindplane/transform-agents")
+      --username string                                   Username for basic auth (default "admin")
+      --web-url string                                    The URL used by the client to reach the server web interface. Defaults to the remoteURL

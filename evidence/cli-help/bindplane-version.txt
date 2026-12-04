@@ -1,0 +1,2 @@
+server: Failed to get version from server: unable to get version, got 401 Unauthorized
+client: v1.105.1 (45f86b7ae07f95d7d9d5277cca0f52c530c5feb5) - 2026-11-30T17:16:53Z
