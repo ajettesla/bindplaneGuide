@@ -1,8 +1,10 @@
 # Bindplane Version Compatibility Matrix
 
-**Baseline:** Server/CLI v1.105.0, Collector v1.113.1  
+**Baseline:** Server/CLI v1.105.1 (lab tested), Collector v1.113.1  
 **Evidence:** DOCS + LAB  
 **Last verified:** 2026-12-03
+
+> **Note:** Lab testing was performed against Server/CLI v1.105.1 (commit 45f86b7ae07f95d7d9d5277cca0f52c530c5feb5, 2026-11-30). Documentation references v1.105.0 as the release baseline. Both versions are functionally equivalent for the purposes of this guide.
 
 ---
 
@@ -25,10 +27,12 @@ Bindplane Server v1.105.x
 
 | Server Version | Collector Versions | PostgreSQL | NATS | Key Features |
 |----------------|-------------------|------------|------|--------------|
-| v1.105.x | v1.113.x | 13+ | 2.10+ | Scoped keys default, Windows pkg changes, OIDC improvements |
-| v1.104.x | v1.112.x | 13+ | 2.10+ | Pre-scoped key default |
+| v1.105.x | v1.113.x | 13+ | 2.10+ | Scoped keys default, Windows pkg changes, OIDC improvements (DOCS) |
+| v1.104.x | v1.112.x | 13+ | 2.10+ | Pre-scoped key default (DOCS) |
 | v1.103.x | v1.111.x | 13+ | 2.10+ | - |
 | v1.102.x | v1.110.x | 13+ | 2.10+ | - |
+
+> **Note:** Lab testing performed on Server/CLI v1.105.1 with Collector v1.113.1.
 
 ---
 
@@ -148,14 +152,14 @@ bindplane get agents --profile admin
 
 ## Breaking Changes by Version
 
-### v1.105.0 (Current Baseline)
+### v1.105.x (Current Baseline)
 
-| Change | Impact | Migration |
-|--------|--------|-----------|
-| Scoped API keys enabled by default | Classic keys may fail on write endpoints | Migrate automation to scoped keys or basic auth |
-| Windows package selection changed | Offline upload may need new artifact structure | Verify `manifest.json` + platform dirs |
-| OIDC first-login = Org Admin | Migration from System → OIDC changes admin | Plan first login carefully |
-| `WriteOfflineAgentVersions` no-op for API keys | Offline upload requires human basic auth | Use `--username/--password` profile |
+| Change | Impact | Migration | Evidence |
+|--------|--------|-----------|----------|
+| Scoped API keys enabled by default | Classic keys may fail on write endpoints | Migrate automation to scoped keys or basic auth | DOCS |
+| Windows package selection changed | Offline upload may need new artifact structure | Verify `manifest.json` + platform dirs | DOCS |
+| OIDC first-login = Org Admin | Migration from System → OIDC changes admin | Plan first login carefully | DOCS |
+| `WriteOfflineAgentVersions` no-op for API keys | Offline upload requires human basic auth | Use `--username/--password` profile | DOCS/LAB |
 
 ### v1.104.x
 
@@ -182,14 +186,16 @@ bindplane get available-components --profile admin
 bindplane get organization --profile admin  # Shows edition in output
 ```
 
+**Verification: LAB** (tested on v1.105.1)
+
 ---
 
 ## UNVERIFIED
 
 | Question | Investigation |
 |----------|---------------|
-| Exact collector version range for server v1.105 | Test v1.110-v1.115 |
-| Server v1.105 managing v1.114+ collector | Test forward compatibility |
+| Exact collector version range for server v1.105.x | Test v1.110-v1.115 |
+| Server v1.105.x managing v1.114+ collector | Test forward compatibility |
 | Embedded NATS version in server | Check binary |
 | Prometheus embedded version | Check `--prometheus-local-folder` |
 | Transform agent version bundled | Check `--transform-agent-transform-agents-folder` |

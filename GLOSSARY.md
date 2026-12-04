@@ -1,6 +1,6 @@
 # Bindplane Glossary
 
-**Baseline:** v1.105.0 / Collector v1.113.1
+**Baseline:** v1.105.1 (lab tested) / Collector v1.113.1
 
 ---
 

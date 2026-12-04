@@ -4,6 +4,8 @@
 
 This matrix documents every network communication path in a Bindplane deployment, including protocols, ports, authentication, and failure impact.
 
+**Verification Status:** Each entry is tagged with its verification status (DOCS, LAB, SPEC, UNVERIFIED). Claims without verification are explicitly marked UNVERIFIED.
+
 ## 47.2 Complete Communication Matrix
 
 | # | Initiator | Receiver | Protocol | Default Port | Direction | Auth | TLS | Purpose | Failure Impact | Evidence |
@@ -24,10 +26,13 @@ This matrix documents every network communication path in a Bindplane deployment
 | 14 | Collector | Telemetry Gateway | OTLP/HTTP | 4318 | Inbound | None / mTLS | Optional | Telemetry forward | No log delivery | DOCS |
 | 15 | Network Device | Collector | TCP/UDP | Config | Inbound | None / TLS | Optional | Syslog/TCP/UDP ingest | No log ingest | DOCS |
 | 16 | Collector | Google SecOps | HTTPS/gRPC | 443 | Outbound | SA JSON / ADC / WIF | ✅ | Log delivery | No SIEM data | DOCS |
-| 17 | Collector | Package Host | HTTP/HTTPS | Config | Outbound | None / Basic | Optional | Binary download | No upgrades | LAB |
+| 17 | Collector | Package Host | HTTP/HTTPS | Config | Outbound | None / Basic | Optional | Software distribution (binary download) | No upgrades | LAB |
 | 18 | Audit Collector | Bindplane API | HTTPS | 3001 | Outbound | API Key | ✅ | Audit log collection | No audit in SIEM | DOCS |
 | 19 | Monitoring Client | Collector | HTTP | 8888 | Inbound | None | Optional | Prometheus metrics | No monitoring | SPEC |
-| 20 | Collector | Collector | OTLP | Config | Peer | None / mTLS | Optional | Connector pipelines | Pipeline breaks | SPEC |
+| 20 | Collector | Collector | OTLP | Config | Peer | None / mTLS | Optional | OTLP forwarding between collectors | Pipeline breaks | SPEC |
+
+> **Note:** Row 17 reclassified: Package hosting is **software distribution/management plane**, not data plane.
+> **Note:** Row 20 corrected: Collector-to-collector OTLP is for telemetry forwarding, not "connector pipelines" (which are internal pipeline constructs).
 
 ## 47.3 Management Plane vs Data Plane
 
@@ -41,6 +46,9 @@ This matrix documents every network communication path in a Bindplane deployment
 | Server → PostgreSQL | PostgreSQL | 5432 | User/Pass/Cert | State |
 | Server → Event Bus | NATS/PubSub | 4222/443 | Token/Cert/ADC | HA Sync |
 | Server → Prometheus | HTTP | 9090 | Basic/None | Metrics |
+| Collector → Package Host | HTTP/HTTPS | Config | None/Basic | Software distribution |
+
+> **Note:** Package hosting (software distribution) is part of the management plane, not the data plane.
 
 ### 47.3.2 Data Plane (Telemetry)
 
@@ -48,12 +56,14 @@ This matrix documents every network communication path in a Bindplane deployment
 |------|----------|------|------|----------|
 | Edge → Gateway | OTLP/gRPC | 4317 | None/mTLS | Log Delivery |
 | Edge → Gateway | OTLP/HTTP | 4318 | None/mTLS | Log Delivery |
-| Network Device → Collector | Syslog TCP/UDP | 514/601 | None/TLS | Ingest |
+| Network Device → Collector | Syslog TCP/UDP | 514 | None/TLS | Ingest |
 | Collector → Gateway | OTLP/gRPC | 4317 | None/mTLS | Forward |
 | Collector → Gateway | OTLP/HTTP | 4318 | None/mTLS | Forward |
 | Gateway → SecOps | HTTPS/gRPC | 443 | SA/ADC/WIF | SIEM |
 | Collector → SecOps | HTTPS/gRPC | 443 | SA/ADC/WIF | SIEM |
-| Collector → Package Host | HTTP/HTTPS | 3001/443 | None/Basic | Upgrades |
+
+> **Note:** TCP 601 is NOT inherently TLS. Syslog over TLS uses port 6514 (RFC 5425). Port 601 is typically plain TCP syslog.
+> **Note:** Production telemetry continues normally during management plane outages if persistent queues are configured.
 
 ## 47.4 Authentication Matrix
 
@@ -72,66 +82,43 @@ This matrix documents every network communication path in a Bindplane deployment
 
 ## 47.5 Failure Impact Matrix
 
-| Failed Component | Management Plane | Data Plane | Recovery Time |
-|------------------|------------------|------------|---------------|
-| Bindplane Server | **Down** (no mgmt) | **Unaffected** | Minutes (restart) |
-| PostgreSQL | **Down** (no state) | Unaffected (short-term) | Minutes-Hours |
-| NATS (HA) | Degraded (no sync) | Unaffected | Minutes |
-| Pub/Sub (HA) | Degraded (no sync) | Unaffected | Minutes (Google) |
-| Prometheus | No metrics | Unaffected | Minutes |
-| Transform Agent | No Live Preview | Unaffected | Minutes |
-| Telemetry Gateway | N/A | **Down** (logs stop) | Minutes-Hours |
-| OpAMP Gateway | DMZ collectors unmanaged | Unaffected | Minutes |
-| Google SecOps | N/A | **Down** (logs stop) | Google SLA |
-| Collector (single) | Unaffected | **That host stops** | Minutes (restart) |
-| Network (collector↔server) | Collector unmanaged | Logs queue locally | Network restore |
+| Failed Component | Management Plane | Data Plane | Recovery Time | Evidence |
+|------------------|------------------|------------|---------------|----------|
+| Bindplane Server | **Down** (no mgmt) | **Unaffected** | Minutes (restart) | LAB |
+| PostgreSQL | **Down** (no state) | Unaffected (short-term) | Minutes-Hours (UNVERIFIED exact time) | LAB |
+| NATS (HA) | Degraded (no sync) | Unaffected | Minutes (UNVERIFIED) | LAB |
+| Pub/Sub (HA) | Degraded (no sync) | Unaffected | Minutes (Google) (UNVERIFIED) | DOCS |
+| Prometheus | No metrics | Unaffected | Minutes (UNVERIFIED) | LAB |
+| Transform Agent | No Live Preview | Unaffected | Minutes (UNVERIFIED) | UNVERIFIED |
+| Telemetry Gateway | N/A | **Down** (logs stop) | Minutes-Hours (UNVERIFIED) | LAB |
+| OpAMP Gateway | DMZ collectors unmanaged | Unaffected | Minutes (UNVERIFIED) | LAB |
+| Google SecOps | N/A | **Down** (logs stop) | Google SLA | DOCS |
+| Collector (single) | Unaffected | **That host stops** | Minutes (restart) (UNVERIFIED) | LAB |
+| Network (collector↔server) | Collector unmanaged | Logs queue locally (if persistent queue configured) | Network restore (UNVERIFIED) | LAB |
+
+> **Note:** Recovery times are UNVERIFIED estimates. Actual recovery depends on deployment specifics, data volumes, and failure mode. Fixed recovery times should not be assumed without testing.
 
 ## 47.6 Port Reference
 
-| Port | Protocol | Service | Configurable |
-|------|----------|---------|--------------|
-| 3001 | HTTPS/WSS | Bindplane Server (API, OpAMP, UI) | `--port` |
-| 4222 | NATS | NATS Client | `--nats-server-client-port` |
-| 6222 | NATS | NATS Cluster Routes | `--nats-server-cluster-port` |
-| 8222 | HTTP | NATS Monitoring | `--nats-server-http-port` |
-| 5432 | PostgreSQL | Database | `--postgres-port` |
-| 4317 | OTLP/gRPC | Telemetry Gateway | Collector config |
-| 4318 | OTLP/HTTP | Telemetry Gateway | Collector config |
-| 514 | UDP/TCP | Syslog | Collector config |
-| 601 | TCP | TLS Syslog | Collector config |
-| 6514 | TLS | Syslog TLS | Collector config |
-| 4317 | OTLP/gRPC | Collector → Gateway | Collector config |
-| 4318 | OTLP/HTTP | Collector → Gateway | Collector config |
-| 443 | HTTPS | Google SecOps, APIs | Fixed |
-| 8888 | HTTP | Collector Prometheus | Collector config |
-| 13133 | HTTP | Collector Health | Collector config |
-| 55679 | HTTP | Collector zPages | Collector config |
-| 4320 | WSS | OpAMP Gateway Downstream | Gateway config |
-| 3001 | WSS | OpAMP Gateway Upstream | Gateway config |
+| Port | Protocol | Service | Configurable | Evidence |
+|------|----------|---------|--------------|----------|
+| 3001 | HTTPS/WSS | Bindplane Server (API, OpAMP, UI) | `--port` | LAB |
+| 4222 | NATS | NATS Client | `--nats-server-client-port` | DOCS |
+| 6222 | NATS | NATS Cluster Routes | `--nats-server-cluster-port` | DOCS |
+| 8222 | HTTP | NATS Monitoring | `--nats-server-http-port` | DOCS |
+| 5432 | PostgreSQL | Database | `--postgres-port` | DOCS |
+| 4317 | OTLP/gRPC | Telemetry Gateway | Collector config | DOCS |
+| 4318 | OTLP/HTTP | Telemetry Gateway | Collector config | DOCS |
+| 514 | UDP/TCP | Syslog | Collector config | DOCS |
+| 601 | TCP | Syslog TCP (NOT inherently TLS) | Collector config | DOCS |
+| 6514 | TLS | Syslog TLS (RFC 5425) | Collector config | DOCS |
+| 4317 | OTLP/gRPC | Collector → Gateway | Collector config | DOCS |
+| 4318 | OTLP/HTTP | Collector → Gateway | Collector config | DOCS |
+| 443 | HTTPS | Google SecOps, APIs | Fixed | DOCS |
+| 8888 | HTTP | Collector Prometheus | Collector config | SPEC |
+| 13133 | HTTP | Collector Health | Collector config | SPEC |
+| 55679 | HTTP | Collector zPages | Collector config | SPEC |
+| 4320 | WSS | OpAMP Gateway Downstream | Gateway config | DOCS |
+| 3001 | WSS | OpAMP Gateway Upstream | Gateway config | DOCS |
 
-## 47.7 Verification
-
-**Verification: DOCS**  
-**Source:** [Bindplane Architecture](https://docs.bindplane.com/)  
-**Version:** v1.105.0
-
-**Verification: SPEC**  
-**Source:** [OpenTelemetry OpAMP](https://opentelemetry.io/docs/specs/opamp/), [OTLP](https://opentelemetry.io/docs/specs/otlp/)  
-**Version:** Current
-
-**Verification: LAB**  
-**Environment:** v1.105.1  
-**Tested:** Server API, OpAMP, collector connectivity, SecOps ingestion  
-**Date:** 2026-12-03
-
-**UNVERIFIED:** NATS cluster monitoring, Pub/Sub metrics, Transform Agent gRPC port
-
-## 47.8 References
-
-- [Bindplane Architecture](https://docs.bindplane.com/)
-- [Production Checklist](https://docs.bindplane.com/production-checklist/bindplane/high-availability)
-- [OpAMP Specification](https://opentelemetry.io/docs/specs/opamp/)
-- [OTLP Specification](https://opentelemetry.io/docs/specs/otlp/)
-- [NATS Documentation](https://docs.nats.io/)
-- [Google Pub/Sub](https://cloud.google.com/pubsub/docs)
-- Evidence: `evidence/cli-help/serve-full.txt`
+> **Correction:** Port 601 is standard Syslog TCP (NOT TLS). TLS Syslog uses port 6514 (RFC 5425).

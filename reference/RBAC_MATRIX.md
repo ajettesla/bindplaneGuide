@@ -6,40 +6,51 @@
 
 ---
 
-## Role Hierarchy
+## Important Distinction: Application RBAC vs System Permissions
+
+**Critical:** Bindplane's RBAC system controls access to the Bindplane application (configurations, collectors, rollouts, etc.). It does **not** control:
+- Linux/OS permissions (file access, service management, sudo)
+- PostgreSQL database permissions (SQL execution, schema changes)
+- Operating system service management (systemd, Windows Services)
+
+The "Server Admin" operations in the matrix below (database migrate, vacuum, server config) require **operating system and database permissions**, not Bindplane RBAC roles. They are included here for completeness but are **not** controlled by Bindplane's RBAC system.
+
+---
+
+## Role Hierarchy (Bindplane Application RBAC)
 
 ```
 ORGANIZATION
 ├── Organization Admin
-│   ├── Creates/deletes projects
-│   ├── Manages organization settings
-│   ├── Issues organization-scoped API keys
-│   ├── Views all projects
-│   └── Manages org-level users
+│   ├── Creates/deletes projects (DOCS)
+│   ├── Manages organization settings (DOCS)
+│   ├── Issues organization-scoped API keys (DOCS)
+│   ├── Views all projects (DOCS)
+│   └── Manages org-level users (DOCS)
 │
 ├── Organization User
-│   └── Views organization details
+│   └── Views organization details (DOCS)
 │
 └── PROJECT (belongs to org)
     ├── Project Admin
-    │   ├── Manages users in project
-    │   ├── Creates/edits/deletes configurations
-    │   ├── Starts/pauses/resumes rollouts
-    │   ├── Manages collector secret keys
-    │   ├── Creates project-scoped API keys
-    │   ├── Upgrades collectors
-    │   ├── Deletes collectors
-    │   └── Uploads offline artifacts (basic auth only)
+    │   ├── Manages users in project (DOCS)
+    │   ├── Creates/edits/deletes configurations (DOCS)
+    │   ├── Starts/pauses/resumes rollouts (DOCS)
+    │   ├── Manages collector secret keys (DOCS)
+    │   ├── Creates project-scoped API keys (DOCS)
+    │   ├── Upgrades collectors (DOCS)
+    │   ├── Deletes collectors (DOCS)
+    │   └── Uploads offline artifacts (basic auth only) (DOCS/LAB)
     │
     ├── Project User
-    │   ├── Installs collectors
-    │   ├── Assigns configurations to collectors/fleets
-    │   ├── Prepares config edits (drafts)
-    │   ├── Views all project resources
-    │   └── Cannot start rollouts
+    │   ├── Installs collectors (DOCS)
+    │   ├── Assigns configurations to collectors/fleets (DOCS)
+    │   ├── Prepares config edits (drafts) (DOCS)
+    │   ├── Views all project resources (DOCS)
+    │   └── Cannot start rollouts (DOCS)
     │
     └── Project Viewer
-        └── Read-only access to project resources
+        └── Read-only access to project resources (DOCS)
 ```
 
 ---
@@ -50,96 +61,96 @@ Scoped keys have **explicit permissions** (not inherited from creator). Created 
 
 ```
 CONFIGURATIONS
-├── ReadConfigurations
-├── WriteConfigurations
-├── DeleteConfigurations
-└── ReadConfigurationRevisions
+├── ReadConfigurations (DOCS)
+├── WriteConfigurations (DOCS)
+├── DeleteConfigurations (DOCS)
+└── ReadConfigurationRevisions (DOCS)
 
 ROLLOUTS
-├── ReadRollouts
-├── WriteRollouts
-└── DeleteRollouts
+├── ReadRollouts (DOCS)
+├── WriteRollouts (DOCS)
+└── DeleteRollouts (DOCS)
 
 COLLECTORS (AGENTS)
-├── ReadAgents
-├── WriteAgents
-├── DeleteAgents
-├── ReadAgentVersions
-├── WriteAgentVersions
-└── ReadAvailableComponents
+├── ReadAgents (DOCS)
+├── WriteAgents (DOCS)
+├── DeleteAgents (DOCS)
+├── ReadAgentVersions (DOCS)
+├── WriteAgentVersions (DOCS)
+└── ReadAvailableComponents (DOCS)
 
 PROJECT & ORG
-├── ReadProjects
-├── WriteProjects
-├── ReadOrganizations
-└── WriteOrganizations
+├── ReadProjects (DOCS)
+├── WriteProjects (DOCS)
+├── ReadOrganizations (DOCS)
+└── WriteOrganizations (DOCS)
 
 TELEMETRY
-├── ReadBindplaneTelemetry
-└── ReadCollectorTelemetry
+├── ReadBindplaneTelemetry (DOCS)
+└── ReadCollectorTelemetry (DOCS)
 ```
 
-**Key Limitation:** `WriteOfflineAgentVersions` exists but "currently unlocks no operation" for API keys. Offline upload requires human basic-auth profile.
+**Key Limitation:** `WriteOfflineAgentVersions` exists but "currently unlocks no operation" for API keys (DOCS - v1.105.0 release notes). Offline upload requires human basic-auth profile (LAB).
 
 ---
 
-## Complete Permission Matrix
+## Complete Permission Matrix (Bindplane Application Permissions Only)
 
 | Administrative Operation | Org Admin | Org User | Project Admin | Project User | Project Viewer | Scoped Key (Project) | Scoped Key (Org) | Classic Key |
 |--------------------------|-----------|----------|---------------|--------------|----------------|---------------------|------------------|-------------|
 | **User Management** |
-| Create user (local) | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Invite IdP user to project | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Delete user from project | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Remove user from org | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Set project role | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Promote to Org Admin | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Demote from Org Admin | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Create user (local) | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Invite IdP user to project | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Delete user from project | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Remove user from org | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Set project role | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Promote to Org Admin | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Demote from Org Admin | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Project Management** |
-| Create project | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (WriteProjects) | ❌ |
-| Delete project | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| View all org projects | ✅ | ✅ | ✅ (own) | ✅ (own) | ✅ (own) | ✅ (ReadProjects) | ✅ | ✅ |
+| Create project | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (WriteProjects) DOCS | ❌ |
+| Delete project | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| View all org projects | ✅ DOCS | ✅ DOCS | ✅ DOCS (own) | ✅ DOCS (own) | ✅ DOCS (own) | ✅ (ReadProjects) DOCS | ✅ DOCS | ✅ DOCS |
 | **Configuration Management** |
 | View configurations | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadConfigurations) | ✅ | ✅ |
-| Create configuration | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ (WriteConfigurations) | ✅ | ✅ |
-| Edit configuration (draft) | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ (WriteConfigurations) | ✅ | ✅ |
-| Delete configuration | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ (DeleteConfigurations) | ✅ | ✅ |
+| Create configuration | ✅ | ❌ | ✅ DOCS | ✅ DOCS | ❌ | ✅ (WriteConfigurations) | ✅ | ✅ |
+| Edit configuration (draft) | ✅ | ❌ | ✅ DOCS | ✅ DOCS | ❌ | ✅ (WriteConfigurations) | ✅ | ✅ |
+| Delete configuration | ✅ | ❌ | ✅ DOCS | ❌ | ❌ | ✅ (DeleteConfigurations) | ✅ | ✅ |
 | View config history | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadConfigurationRevisions) | ✅ | ✅ |
 | **Rollout Management** |
 | View rollouts | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadRollouts) | ✅ | ✅ |
-| Start rollout | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ (WriteRollouts) | ✅ | ✅ |
-| Pause/resume rollout | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ (WriteRollouts) | ✅ | ✅ |
-| Advance progressive stage | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ (WriteRollouts) | ✅ | ✅ |
+| Start rollout | ✅ | ❌ | ✅ DOCS | ❌ | ❌ | ✅ (WriteRollouts) | ✅ | ✅ |
+| Pause/resume rollout | ✅ | ❌ | ✅ DOCS | ❌ | ❌ | ✅ (WriteRollouts) | ✅ | ✅ |
+| Advance progressive stage | ✅ | ❌ | ✅ DOCS | ❌ | ❌ | ✅ (WriteRollouts) | ✅ | ✅ |
 | **Collector Management** |
 | View collectors | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadAgents) | ✅ | ✅ |
-| Install collector (generate cmd) | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ (WriteAgents) | ✅ | ✅ |
-| Label collector | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ (WriteAgents) | ✅ | ✅ |
-| Upgrade collector | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ (WriteAgents) | ✅ | ✅ |
-| Delete collector registration | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ (DeleteAgents) | ✅ | ✅ |
+| Install collector (generate cmd) | ✅ | ❌ | ✅ DOCS | ✅ DOCS | ❌ | ✅ (WriteAgents) | ✅ | ✅ |
+| Label collector | ✅ | ❌ | ✅ DOCS | ✅ DOCS | ❌ | ✅ (WriteAgents) | ✅ | ✅ |
+| Upgrade collector | ✅ | ❌ | ✅ DOCS | ❌ | ❌ | ✅ (WriteAgents) | ✅ | ✅ |
+| Delete collector registration | ✅ | ❌ | ✅ DOCS | ❌ | ❌ | ✅ (DeleteAgents) | ✅ | ✅ |
 | View agent versions | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadAgentVersions) | ✅ | ✅ |
 | **Offline Operations** |
-| Upload artifacts | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ (no-op) | ❌ (no-op) | ❌ |
-| Delete agent version | ✅ | ❌ | ✅ | ❌ | ❌ | ? | ? | ? |
-| Sync versions (online) | ✅ | ❌ | ✅ | ❌ | ❌ | ? | ? | ? |
+| Upload artifacts | ✅ DOCS/LAB | ❌ | ✅ DOCS/LAB | ❌ | ❌ | ❌ (no-op) DOCS | ❌ (no-op) DOCS | ❌ |
+| Delete agent version | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| Sync versions (online) | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | UNVERIFIED | UNVERIFIED | UNVERIFIED |
 | **Secret Keys** |
-| Create secret key | ✅ | ❌ | ✅ | ❌ | ❌ | ? | ? | ? |
-| Set default secret | ✅ | ❌ | ✅ | ❌ | ❌ | ? | ? | ? |
-| Delete secret key | ✅ | ❌ | ✅ | ❌ | ❌ | ? | ? | ? |
+| Create secret key | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| Set default secret | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| Delete secret key | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | UNVERIFIED | UNVERIFIED | UNVERIFIED |
 | **API Keys** |
-| Create classic API key | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | N/A |
-| Create scoped API key (project) | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | N/A |
-| Create scoped API key (org) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | N/A |
-| View API keys | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | N/A |
+| Create classic API key | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | N/A |
+| Create scoped API key (project) | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | N/A |
+| Create scoped API key (org) | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | N/A |
+| View API keys | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | ❌ | ❌ | N/A |
 | **Audit & Monitoring** |
-| Read audit events | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadBindplaneTelemetry) | ✅ | ✅ |
-| Read notifications | ✅ | ✅ | ✅ | ✅ | ✅ | ? | ? | ? |
-| View collector metrics | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadCollectorTelemetry) | ✅ | ✅ |
+| Read audit events | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadBindplaneTelemetry) DOCS | ✅ | ✅ |
+| Read notifications | ✅ | ✅ | ✅ | ✅ | ✅ | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| View collector metrics | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (ReadCollectorTelemetry) DOCS | ✅ | ✅ |
 | **Integrations** |
-| Configure Google SecOps | ✅ | ❌ | ✅ | ❌ | ❌ | ? | ? | ? |
-| **Server Admin** |
-| Database migrate | ✅ (server) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Database vacuum | ✅ (server) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Server config | ✅ (server) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Configure Google SecOps | ✅ DOCS | ❌ | ✅ DOCS | ❌ | ❌ | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| **Server Admin (NOT controlled by Bindplane RBAC - requires OS/DB permissions)** |
+| Database migrate | N/A (OS/DB) | N/A | N/A | N/A | N/A | ❌ | ❌ | ❌ |
+| Database vacuum | N/A (OS/DB) | N/A | N/A | N/A | N/A | ❌ | ❌ | ❌ |
+| Server config | N/A (OS/DB) | N/A | N/A | N/A | N/A | ❌ | ❌ | ❌ |
 
 ---
 
@@ -148,13 +159,13 @@ TELEMETRY
 | Aspect | Classic Key | Scoped Key (bps_...) |
 |--------|-------------|---------------------|
 | **Project Scope** | Embedded in key | Explicit via `--project` / `X-Bindplane-Account-ID` |
-| **Permissions** | Inherits creator's project role | Explicit permission list |
-| **Expiration** | None (unless revoked) | Configurable TTL |
-| **v1.105.0+ Write Ops** | May be blocked | Required for write endpoints |
-| **Org-scoped** | No | Yes (Org Admin only) |
-| **TTL** | None | Configurable |
-| **Audit Trail** | Shows creator | Shows key name |
-| **Offline Upload** | ❌ Blocked | ❌ No-op |
+| **Permissions** | Inherits creator's project role at creation time (DOCS) | Explicit permission list (DOCS) |
+| **Expiration** | None (unless revoked) | Configurable TTL (DOCS) |
+| **v1.105.0+ Write Ops** | May be blocked (UNVERIFIED - may require scoped keys) | Required for write endpoints (DOCS) |
+| **Org-scoped** | No (DOCS) | Yes (Org Admin only) (DOCS) |
+| **TTL** | None | Configurable (DOCS) |
+| **Audit Trail** | Shows creator (DOCS) | Shows key name (DOCS) |
+| **Offline Upload** | ❌ Blocked (DOCS/LAB) | ❌ No-op (DOCS) |
 
 ---
 
@@ -167,7 +178,7 @@ CLI Profile (client file)
     │       └──→ Human identity + Project role (from membership)
     │
     ├── Classic API Key
-    │       └──→ Creator's project role (fixed)
+    │       └──→ Creator's project role at creation time (DOCS)
     │
     └── Scoped API Key (bps_...)
             └──→ Explicit permissions + Project list
@@ -182,11 +193,11 @@ CLI Profile (client file)
 
 | Operation | Scoped Key (Project) | Scoped Key (Org) | Classic Key |
 |-----------|---------------------|------------------|-------------|
-| Delete agent version | ? | ? | ? |
-| Sync versions (online) | ? | ? | ? |
-| Manage secret keys | ? | ? | ? |
-| Configure integrations | ? | ? | ? |
-| Classic key write block | N/A | N/A | Verify |
+| Delete agent version | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| Sync versions (online) | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| Manage secret keys | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| Configure integrations | UNVERIFIED | UNVERIFIED | UNVERIFIED |
+| Classic key write block (v1.105.0+) | N/A | N/A | UNVERIFIED |
 
 ---
 
@@ -201,7 +212,7 @@ CLI Profile (client file)
 **Tested:** Basic auth, scoped key read operations, upload requires basic auth  
 **Date:** 2026-12-03
 
-**UNVERIFIED:** Many scoped key write operations, classic key write block
+**UNVERIFIED:** Many scoped key write operations, classic key write block (v1.105.0+), exact classic key inheritance behavior at creation time
 
 ---
 

@@ -1,8 +1,10 @@
 # Bindplane Communication Matrix & Port Reference
 
-**Baseline:** Bindplane v1.105.0 / Collector v1.113.1  
+**Baseline:** Bindplane v1.105.1 (lab tested) / Collector v1.113.1  
 **Evidence:** DOCS + SPEC + LAB (partial)  
 **Last verified:** 2026-12-03
+
+> **Note:** Lab testing performed on Server/CLI v1.105.1. Documentation references v1.105.0 as release baseline.
 
 ---
 
